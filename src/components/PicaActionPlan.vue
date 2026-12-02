@@ -100,6 +100,8 @@ const formatDate = (dateStr: string) => {
   overflow-y: auto;
   overflow-x: hidden;
   padding-right: 4px;
+  container-name: pica-list;
+  container-type: inline-size;
 }
 
 /* Custom scrollbar styling for a sleek, modern UI look */
@@ -245,5 +247,55 @@ const formatDate = (dateStr: string) => {
   color: var(--text-secondary);
   padding: var(--space-md) 0;
   font-size: 12px;
+}
+
+@container pica-list (max-width: 420px) {
+  .pica-item-row {
+    display: grid;
+    grid-template-columns: 32px minmax(0, 1fr);
+    grid-template-areas:
+      'badge phase'
+      'badge description'
+      'badge metadata';
+    align-items: start;
+    gap: 6px 10px;
+    flex: 0 0 auto;
+    min-width: 0;
+    min-height: 0;
+    padding: 8px;
+  }
+
+  .badge-col {
+    grid-area: badge;
+    align-self: start;
+  }
+
+  .phase-col {
+    grid-area: phase;
+    width: auto;
+    min-width: 0;
+    flex-shrink: 1;
+  }
+
+  .desc-col {
+    grid-area: description;
+    overflow-wrap: anywhere;
+  }
+
+  .meta-col {
+    grid-area: metadata;
+    width: auto;
+    min-width: 0;
+    gap: 12px;
+    flex-shrink: 1;
+  }
+
+  .meta-item {
+    min-width: 0;
+  }
+
+  .meta-val {
+    overflow-wrap: anywhere;
+  }
 }
 </style>

@@ -334,6 +334,13 @@ onBeforeUnmount(() => {
   overflow: hidden;
 }
 
+@media (max-width: 720px) {
+  .bottom-row {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: repeat(2, minmax(0, 1fr));
+  }
+}
+
 @keyframes spin {
   to {
     transform: rotate(360deg);

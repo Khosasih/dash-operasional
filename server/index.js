@@ -466,14 +466,16 @@ app.get('/api/wan-utilization', async (req, res) => {
     if (location === 'semanggi') {
       rrdPath = '/opt/librenms/rrd/10.10.0.2/port-id1430.rrd'
     } else if (location === 'pluit') {
-      rrdPath = '/opt/librenms/rrd/10.5.0.1/port-id119072.rrd'
+      rrdPath = '/opt/librenms/rrd/10.5.0.1/port-id119081.rrd'
     } else if (location === 'bsd') {
       rrdPath = '/opt/librenms/rrd/10.13.3.2/port-id10913.rrd'
     } else {
       return res.status(400).json({ error: 'Unknown location' })
     }
 
-    const url = `http://10.10.10.90:9000/?rrd_path=${rrdPath}&epoch_start_time=${startEpoch}&epoch_end_time=${endEpoch}`
+    const portSpeedBps =
+      location === 'semanggi' ? 1200000000 : location === 'bsd' ? 800000000 : 1000000000
+    const url = `http://10.10.10.90:9000/?rrd_path=${encodeURIComponent(rrdPath)}&epoch_start_time=${startEpoch}&epoch_end_time=${endEpoch}&cf=AVERAGE`
     console.log(`[WAN UTILIZATION] Fetching from: ${url}`)
 
     const response = await axios.get(url)
@@ -485,7 +487,14 @@ app.get('/api/wan-utilization', async (req, res) => {
         `[WAN UTILIZATION] No data array returned. Data:`,
         typeof data === 'object' ? JSON.stringify(data).substring(0, 100) : data,
       )
-      return res.json({ avg: 0 })
+      return res.json({
+        avg: 0,
+        peak: 0,
+        inMaxPercent: 0,
+        outMaxPercent: 0,
+        inSparkline: [],
+        outSparkline: [],
+      })
     }
     console.log(`[WAN UTILIZATION] Data length: ${data.length}`)
 
@@ -500,9 +509,11 @@ app.get('/api/wan-utilization', async (req, res) => {
     let maxIn = 0
     let maxOut = 0
     let count = 0
+    const validRows = []
 
     data.forEach((row) => {
       if (row.inoctets != null && row.outoctets != null) {
+        validRows.push(row)
         totalIn += row.inoctets
         totalOut += row.outoctets
 
@@ -513,27 +524,45 @@ app.get('/api/wan-utilization', async (req, res) => {
       }
     })
 
-    if (count === 0) return res.json({ avg: 0, peak: 0 })
+    if (count === 0) {
+      return res.json({
+        avg: 0,
+        peak: 0,
+        inMaxPercent: 0,
+        outMaxPercent: 0,
+        inSparkline: [],
+        outSparkline: [],
+      })
+    }
 
     const avgInBps = totalIn / count
     const avgOutBps = totalOut / count
 
-    // Tentukan kecepatan port berdasarkan lokasi
-    // Semanggi = 1.2 Gbps (1,200,000,000 bps)
-    // Pluit = 1 Gbps (1,000,000,000 bps)
-    // BSD = 800 Mbps (800,000,000 bps)
-    let PORT_SPEED_BPS = 1000000000
-    if (location === 'semanggi') PORT_SPEED_BPS = 1200000000
-    else if (location === 'pluit') PORT_SPEED_BPS = 1000000000
-    else if (location === 'bsd') PORT_SPEED_BPS = 800000000
-
     // Sesuai request, AVG dihitung menggunakan rumus khusus:
     // (mean(inoctets) + mean(outoctets)) * 8 / PORT_SPEED_BPS * 100
-    let utilizationPercent = (((avgInBps + avgOutBps) * 8) / PORT_SPEED_BPS) * 100
+    let utilizationPercent = (((avgInBps + avgOutBps) * 8) / portSpeedBps) * 100
 
     // Sesuai request, Peak dihitung menggunakan rumus khusus:
     // (max(inoctets) + max(outoctets)) * 8 / PORT_SPEED_BPS * 100
-    let peakPercent = (((maxIn + maxOut) * 8) / PORT_SPEED_BPS) * 100
+    let peakPercent = (((maxIn + maxOut) * 8) / portSpeedBps) * 100
+    const inMaxPercent = ((maxIn * 8) / portSpeedBps) * 100
+    const outMaxPercent = ((maxOut * 8) / portSpeedBps) * 100
+    const sparklineLength = Math.min(7, validRows.length)
+    const inSparkline = []
+    const outSparkline = []
+
+    for (let index = 0; index < sparklineLength; index++) {
+      const sampleIndex =
+        sparklineLength === 1
+          ? 0
+          : Math.round((index * (validRows.length - 1)) / (sparklineLength - 1))
+      inSparkline.push(
+        Math.round((((validRows[sampleIndex].inoctets * 8) / portSpeedBps) * 100) * 100) / 100,
+      )
+      outSparkline.push(
+        Math.round((((validRows[sampleIndex].outoctets * 8) / portSpeedBps) * 100) * 100) / 100,
+      )
+    }
 
     // Untuk response (jika dibutuhkan)
     const avgInBits = avgInBps * 8
@@ -549,6 +578,10 @@ app.get('/api/wan-utilization', async (req, res) => {
       endEpoch,
       avg: utilizationPercent,
       peak: peakPercent,
+      inMaxPercent: Math.round(inMaxPercent * 100) / 100,
+      outMaxPercent: Math.round(outMaxPercent * 100) / 100,
+      inSparkline,
+      outSparkline,
       avgInMbps: (avgInBits / 1000000).toFixed(2),
       avgOutMbps: (avgOutBits / 1000000).toFixed(2),
     })

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import { Check } from 'lucide-vue-next'
+import { Check, X } from 'lucide-vue-next'
 import BaseCard from './BaseCard.vue'
 
 const props = withDefaults(
@@ -14,6 +14,8 @@ const props = withDefaults(
 )
 
 const series = computed(() => [props.value])
+const target = computed(() => (props.noCard ? 99.5 : 98))
+const targetAchieved = computed(() => props.value >= target.value)
 
 const chartOptions = computed(() => ({
   chart: {
@@ -53,7 +55,7 @@ const chartOptions = computed(() => ({
   },
   fill: {
     type: 'solid',
-    colors: ['#22A447'], // Status good hijau
+    colors: [targetAchieved.value ? '#22A447' : '#DC2626'],
   },
   stroke: {
     lineCap: 'round',
@@ -70,10 +72,11 @@ const chartOptions = computed(() => ({
       </div>
 
       <div class="target-row">
-        <span class="check-box">
-          <Check class="check-icon" />
+        <span class="check-box" :class="{ 'below-target': !targetAchieved }">
+          <Check v-if="targetAchieved" class="check-icon" />
+          <X v-else class="check-icon" />
         </span>
-        <span class="target-lbl">Target &ge; 99.50%</span>
+        <span class="target-lbl">Target &ge; {{ target.toFixed(2) }}%</span>
       </div>
     </div>
   </template>
@@ -84,8 +87,10 @@ const chartOptions = computed(() => ({
       </div>
 
       <div class="target-row-default">
-        <span class="target-lbl">Target: &ge; 98.00%</span>
-        <span class="status-badge good">Good</span>
+        <span class="target-lbl">Target: &ge; {{ target.toFixed(2) }}%</span>
+        <span class="status-badge" :class="targetAchieved ? 'good' : 'critical'">
+          {{ targetAchieved ? 'Good' : 'Below Target' }}
+        </span>
       </div>
     </div>
   </BaseCard>
@@ -134,6 +139,10 @@ const chartOptions = computed(() => ({
   background-color: var(--color-good);
   border-radius: 50%;
   color: #ffffff;
+}
+
+.check-box.below-target {
+  background-color: var(--color-critical);
 }
 
 .check-icon {

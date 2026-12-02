@@ -53,6 +53,10 @@ export interface UtilizationMetric {
   wanYtd: number
   wanAvg: number
   wanPeak: number
+  wanInMax: number
+  wanOutMax: number
+  wanInSparkline: number[]
+  wanOutSparkline: number[]
   status: 'Good' | 'Warning' | 'Critical'
   cpuSparkline: number[]
   memSparkline: number[]

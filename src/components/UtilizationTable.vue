@@ -14,13 +14,13 @@ defineProps<{
 // 60 - 79%: yellow ('warning')
 // 80 - 100%: red ('critical')
 const getStorageColorClass = (val: number) => {
-  if (val >= 80) return 'critical'
-  if (val >= 60) return 'warning'
+  if (val >= 90) return 'critical'
+  if (val >= 70) return 'warning'
   return 'good'
 }
 
 // Sparkline configuration
-const getSparkOptions = (color: string) => ({
+const getSparkOptions = (color: string | string[]) => ({
   chart: {
     type: 'line',
     sparkline: { enabled: true },
@@ -30,7 +30,7 @@ const getSparkOptions = (color: string) => ({
     curve: 'smooth',
     width: 1.5,
   },
-  colors: [color],
+  colors: Array.isArray(color) ? color : [color],
   tooltip: { enabled: false },
 })
 
@@ -71,13 +71,8 @@ const formatVal = (val: number | string | null | undefined): string => {
                 <span class="peak">{{ formatVal(data.cpuPeak) }}%</span>
               </div>
               <div class="sparkline-wrapper">
-                <apexchart
-                  type="line"
-                  height="12"
-                  width="70"
-                  :options="getSparkOptions('#2563EB')"
-                  :series="[{ name: 'CPU', data: data.cpuSparkline }]"
-                />
+                <apexchart type="line" height="12" width="70" :options="getSparkOptions('#2563EB')"
+                  :series="[{ name: 'CPU', data: data.cpuSparkline }]" />
               </div>
             </div>
           </template>
@@ -93,13 +88,8 @@ const formatVal = (val: number | string | null | undefined): string => {
                 <span class="peak">{{ formatVal(data.memPeak) }}%</span>
               </div>
               <div class="sparkline-wrapper">
-                <apexchart
-                  type="line"
-                  height="12"
-                  width="70"
-                  :options="getSparkOptions('#6D3DB5')"
-                  :series="[{ name: 'Memory', data: data.memSparkline }]"
-                />
+                <apexchart type="line" height="12" width="70" :options="getSparkOptions('#6D3DB5')"
+                  :series="[{ name: 'Memory', data: data.memSparkline }]" />
               </div>
             </div>
           </template>
@@ -110,14 +100,12 @@ const formatVal = (val: number | string | null | undefined): string => {
           <template #body="{ data }">
             <div class="storage-cell">
               <div class="pct-row">
-                <span class="pct-val" :class="getStorageColorClass(data.storageUsed)">{{ formatVal(data.storageUsed) }}%</span>
+                <span class="pct-val" :class="getStorageColorClass(data.storageUsed)">{{ formatVal(data.storageUsed)
+                }}%</span>
               </div>
               <div class="bar-track">
-                <div
-                  class="bar-fill"
-                  :class="getStorageColorClass(data.storageUsed)"
-                  :style="{ width: `${data.storageUsed}%` }"
-                ></div>
+                <div class="bar-fill" :class="getStorageColorClass(data.storageUsed)"
+                  :style="{ width: `${data.storageUsed}%` }"></div>
               </div>
             </div>
           </template>
@@ -132,22 +120,39 @@ const formatVal = (val: number | string | null | undefined): string => {
           </template>
         </Column>
 
-        <!-- WAN Utilization (Avg / Peak) -->
-        <Column header="WAN Utilization (Avg / Peak)">
+        <!-- WAN Utilization (Avg) -->
+        <Column header="WAN Utilization (Avg)">
           <template #body="{ data }">
             <div class="spark-cell">
               <div class="metric-vals">
                 <span class="avg">{{ formatVal(data.wanAvg) }}%</span>
-                <span class="slash">/</span>
-                <span class="peak">{{ formatVal(data.wanPeak) }}%</span>
+              </div>
+              <div class="sparkline-wrapper">
+                <apexchart type="line" height="12" width="70" :options="getSparkOptions('#0F8B8D')"
+                  :series="[{ name: 'WAN', data: data.wanSparkline }]" />
+              </div>
+            </div>
+          </template>
+        </Column>
+
+        <!-- Monthly WAN maximum by direction -->
+        <Column header="Peak In/Out">
+          <template #body="{ data }">
+            <div class="spark-cell">
+              <div class="peak-directions">
+                <span>In <strong>{{ formatVal(data.wanInMax) }}%</strong></span>
+                <span>Out <strong>{{ formatVal(data.wanOutMax) }}%</strong></span>
               </div>
               <div class="sparkline-wrapper">
                 <apexchart
                   type="line"
                   height="12"
                   width="70"
-                  :options="getSparkOptions('#0F8B8D')"
-                  :series="[{ name: 'WAN', data: data.wanSparkline }]"
+                  :options="getSparkOptions(['#2563EB', '#0F8B8D'])"
+                  :series="[
+                    { name: 'Peak In', data: data.wanInSparkline },
+                    { name: 'Peak Out', data: data.wanOutSparkline },
+                  ]"
                 />
               </div>
             </div>
@@ -282,9 +287,11 @@ const formatVal = (val: number | string | null | undefined): string => {
 .bar-fill.good {
   background-color: var(--color-good);
 }
+
 .bar-fill.warning {
   background-color: var(--color-warning);
 }
+
 .bar-fill.critical {
   background-color: var(--color-critical);
 }
@@ -330,6 +337,19 @@ const formatVal = (val: number | string | null | undefined): string => {
   color: var(--text-primary);
 }
 
+.peak-directions {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  color: var(--text-secondary);
+  font-size: 10px;
+}
+
+.peak-directions strong {
+  color: var(--text-primary);
+  font-size: 12px;
+}
+
 /* Custom tightening of PrimeVue DataTable specifically for dashboard */
 :deep(.custom-util-table.p-datatable) {
   flex-grow: 1;
@@ -337,8 +357,28 @@ const formatVal = (val: number | string | null | undefined): string => {
   flex-direction: column;
 }
 
-:deep(.custom-util-table.p-datatable .p-datatable-wrapper) {
+:deep(.custom-util-table.p-datatable .p-datatable-table-container) {
   flex-grow: 1;
+  min-width: 0;
+  max-width: 100%;
+  overflow-x: auto;
+  overflow-y: hidden;
+  overscroll-behavior-x: contain;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: thin;
+}
+
+:deep(.custom-util-table.p-datatable table) {
+  min-width: max-content;
+}
+
+:deep(.custom-util-table.p-datatable .p-datatable-table-container::-webkit-scrollbar) {
+  height: 6px;
+}
+
+:deep(.custom-util-table.p-datatable .p-datatable-table-container::-webkit-scrollbar-thumb) {
+  background-color: var(--color-border);
+  border-radius: var(--radius-sm);
 }
 
 :deep(.custom-util-table.p-datatable .p-datatable-tbody > tr) {

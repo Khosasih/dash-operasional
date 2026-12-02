@@ -319,6 +319,10 @@ export const useDashboardStore = defineStore('dashboard', () => {
                   wanYtd: 0,
                   wanAvg: 0,
                   wanPeak: 0,
+                  wanInMax: 0,
+                  wanOutMax: 0,
+                  wanInSparkline: [0, 0, 0, 0, 0],
+                  wanOutSparkline: [0, 0, 0, 0, 0],
                   status: 'Good',
                   cpuSparkline: [
                     Math.round(Math.max(0, avgVal * 0.8) * 100) / 100,
@@ -458,6 +462,10 @@ export const useDashboardStore = defineStore('dashboard', () => {
                   wanYtd: 0,
                   wanAvg: 0,
                   wanPeak: 0,
+                  wanInMax: 0,
+                  wanOutMax: 0,
+                  wanInSparkline: [0, 0, 0, 0, 0],
+                  wanOutSparkline: [0, 0, 0, 0, 0],
                   status: 'Good',
                   cpuSparkline: [0, 0, 0, 0, 0],
                   memSparkline: [0, 0, 0, 0, 0],
@@ -502,99 +510,78 @@ export const useDashboardStore = defineStore('dashboard', () => {
           return 'Good'
         }
 
-        // 3. Ambil WAN Utilization (Semanggi)
-        const resWan = await fetch(`/api/wan-utilization?period=${periodQuery}&location=semanggi`)
-        if (resWan.ok) {
-          const apiData = await resWan.json()
-          if (apiData?.avg != null) {
-            const semanggiUtil = data.utilization?.find(
-              (u) => u.location.toLowerCase() === 'semanggi',
+        // Ambil WAN Utilization dan YTD per lokasi tanpa mengganti daftar lokasi.
+        const wanLocations = ['semanggi', 'pluit', 'bsd'] as const
+        await Promise.all(
+          wanLocations.map(async (location) => {
+            const utilization = data.utilization?.find(
+              (item) => item.location.trim().toLowerCase() === location,
             )
-            if (semanggiUtil) {
-              semanggiUtil.wanAvg = Number(apiData.avg)
-              if (apiData.peak != null) {
-                semanggiUtil.wanPeak = Number(apiData.peak)
-              }
-              semanggiUtil.status = getWanStatus(semanggiUtil.wanPeak)
-            }
-          }
-        }
+            if (!utilization) return
 
-        // 3.5 Ambil WAN Utilization YTD (Semanggi)
-        const resWanYtd = await fetch(
-          `/api/wan-utilization?period=${periodQuery}&location=semanggi&ytd=true`,
-        )
-        if (resWanYtd.ok) {
-          const apiDataYtd = await resWanYtd.json()
-          if (apiDataYtd?.peak != null) {
-            const semanggiUtil = data.utilization?.find(
-              (u) => u.location.toLowerCase() === 'semanggi',
+            const requests = [
+              {
+                url: `/api/wan-utilization?period=${periodQuery}&location=${location}`,
+                apply: (apiData: {
+                  avg?: number | string | null
+                  peak?: number | string | null
+                  inMaxPercent?: number | string | null
+                  outMaxPercent?: number | string | null
+                  inSparkline?: number[]
+                  outSparkline?: number[]
+                }) => {
+                  if (apiData.inMaxPercent != null) {
+                    utilization.wanInMax = Number(apiData.inMaxPercent)
+                  }
+                  if (apiData.outMaxPercent != null) {
+                    utilization.wanOutMax = Number(apiData.outMaxPercent)
+                  }
+                  if (apiData.inSparkline) {
+                    utilization.wanInSparkline = apiData.inSparkline
+                  }
+                  if (apiData.outSparkline) {
+                    utilization.wanOutSparkline = apiData.outSparkline
+                  }
+                  if (apiData.avg == null) return
+                  utilization.wanAvg = Number(apiData.avg)
+                  if (apiData.peak != null) {
+                    utilization.wanPeak = Number(apiData.peak)
+                  }
+                  utilization.status = getWanStatus(utilization.wanAvg)
+                  utilization.wanSparkline = [
+                    Number((utilization.wanAvg * 0.8).toFixed(2)),
+                    Number((utilization.wanAvg * 0.9).toFixed(2)),
+                    utilization.wanAvg,
+                    Number((utilization.wanAvg * 0.95).toFixed(2)),
+                    utilization.wanPeak || Number((utilization.wanAvg * 1.1).toFixed(2)),
+                  ]
+                },
+              },
+              {
+                url: `/api/wan-utilization?period=${periodQuery}&location=${location}&ytd=true`,
+                apply: (apiData: { peak?: number | string | null }) => {
+                  if (apiData.peak != null) {
+                    utilization.wanYtd = Number(apiData.peak)
+                  }
+                },
+              },
+            ]
+
+            await Promise.all(
+              requests.map(async ({ url, apply }) => {
+                try {
+                  const response = await fetch(url)
+                  if (!response.ok) {
+                    throw new Error(`HTTP ${response.status}`)
+                  }
+                  apply(await response.json())
+                } catch (wanErr) {
+                  console.error(`Gagal mengambil data WAN ${location}:`, wanErr)
+                }
+              }),
             )
-            if (semanggiUtil) {
-              semanggiUtil.wanYtd = Number(apiDataYtd.peak)
-            }
-          }
-        }
-
-        // 4. Ambil WAN Utilization (Pluit)
-        const resWanPluit = await fetch(`/api/wan-utilization?period=${periodQuery}&location=pluit`)
-        if (resWanPluit.ok) {
-          const apiData = await resWanPluit.json()
-          if (apiData?.avg != null) {
-            const pluitUtil = data.utilization?.find((u) => u.location.toLowerCase() === 'pluit')
-            if (pluitUtil) {
-              pluitUtil.wanAvg = Number(apiData.avg)
-              if (apiData.peak != null) {
-                pluitUtil.wanPeak = Number(apiData.peak)
-              }
-              pluitUtil.status = getWanStatus(pluitUtil.wanPeak)
-            }
-          }
-        }
-
-        // 4.5 Ambil WAN Utilization YTD (Pluit)
-        const resWanPluitYtd = await fetch(
-          `/api/wan-utilization?period=${periodQuery}&location=pluit&ytd=true`,
+          }),
         )
-        if (resWanPluitYtd.ok) {
-          const apiDataYtd = await resWanPluitYtd.json()
-          if (apiDataYtd?.peak != null) {
-            const pluitUtil = data.utilization?.find((u) => u.location.toLowerCase() === 'pluit')
-            if (pluitUtil) {
-              pluitUtil.wanYtd = Number(apiDataYtd.peak)
-            }
-          }
-        }
-
-        // 5. Ambil WAN Utilization (BSD)
-        const resWanBsd = await fetch(`/api/wan-utilization?period=${periodQuery}&location=bsd`)
-        if (resWanBsd.ok) {
-          const apiData = await resWanBsd.json()
-          if (apiData?.avg != null) {
-            const bsdUtil = data.utilization?.find((u) => u.location.toLowerCase() === 'bsd')
-            if (bsdUtil) {
-              bsdUtil.wanAvg = Number(apiData.avg)
-              if (apiData.peak != null) {
-                bsdUtil.wanPeak = Number(apiData.peak)
-              }
-              bsdUtil.status = getWanStatus(bsdUtil.wanPeak)
-            }
-          }
-        }
-
-        // 5.5 Ambil WAN Utilization YTD (BSD)
-        const resWanBsdYtd = await fetch(
-          `/api/wan-utilization?period=${periodQuery}&location=bsd&ytd=true`,
-        )
-        if (resWanBsdYtd.ok) {
-          const apiDataYtd = await resWanBsdYtd.json()
-          if (apiDataYtd?.peak != null) {
-            const bsdUtil = data.utilization?.find((u) => u.location.toLowerCase() === 'bsd')
-            if (bsdUtil) {
-              bsdUtil.wanYtd = Number(apiDataYtd.peak)
-            }
-          }
-        }
       } catch (err) {
         console.error('Gagal mengambil data dinamis:', err)
       }
