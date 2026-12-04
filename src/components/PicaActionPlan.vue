@@ -1,54 +1,54 @@
 <script setup lang="ts">
-import { Target, TrendingUp, Settings, Users } from 'lucide-vue-next'
-import { useDashboardStore } from '../stores/dashboard'
-import BaseCard from './BaseCard.vue'
+import { Target, TrendingUp, Settings, Users } from "lucide-vue-next";
+import { useDashboardStore } from "../stores/dashboard";
+import BaseCard from "./BaseCard.vue";
 
-const store = useDashboardStore()
+const store = useDashboardStore();
 
 const getLetterLabel = (l: string) => {
-  if (l === 'P') return 'PLAN'
-  if (l === 'I') return 'IMPROVE'
-  if (l === 'C') return 'CONTROL'
-  return 'ACT'
-}
+  if (l === "P") return "PLAN";
+  if (l === "I") return "IMPROVE";
+  if (l === "C") return "CONTROL";
+  return "ACT";
+};
 
 const getPhaseIcon = (l: string) => {
-  if (l === 'P') return Target
-  if (l === 'I') return TrendingUp
-  if (l === 'C') return Settings
-  return Users
-}
+  if (l === "P") return Target;
+  if (l === "I") return TrendingUp;
+  if (l === "C") return Settings;
+  return Users;
+};
 
 const formatDate = (dateStr: string) => {
-  if (!dateStr) return ''
-  const parts = dateStr.split('-')
-  const yearPart = parts[0]
-  const monthPart = parts[1]
-  const dayPart = parts[2]
-  if (!yearPart || !monthPart || !dayPart) return dateStr
+  if (!dateStr) return "";
+  const parts = dateStr.split("-");
+  const yearPart = parts[0];
+  const monthPart = parts[1];
+  const dayPart = parts[2];
+  if (!yearPart || !monthPart || !dayPart) return dateStr;
 
   const months = [
-    'Jan',
-    'Feb',
-    'Mar',
-    'Apr',
-    'May',
-    'Jun',
-    'Jul',
-    'Aug',
-    'Sep',
-    'Oct',
-    'Nov',
-    'Dec',
-  ]
-  const day = parseInt(dayPart, 10)
-  const monthIdx = parseInt(monthPart, 10) - 1
-  const year = yearPart
+    "Jan",
+    "Feb",
+    "Mar",
+    "Apr",
+    "May",
+    "Jun",
+    "Jul",
+    "Aug",
+    "Sep",
+    "Oct",
+    "Nov",
+    "Dec",
+  ];
+  const day = parseInt(dayPart, 10);
+  const monthIdx = parseInt(monthPart, 10) - 1;
+  const year = yearPart;
   if (monthIdx >= 0 && monthIdx < 12) {
-    return `${day} ${months[monthIdx]} ${year}`
+    return `${day} ${months[monthIdx]} ${year}`;
   }
-  return dateStr
-}
+  return dateStr;
+};
 </script>
 
 <template>
@@ -177,7 +177,7 @@ const formatDate = (dateStr: string) => {
   width: 110px;
   flex-shrink: 0;
   font-weight: 700;
-  font-size: 10px;
+  font-size: 15px;
   letter-spacing: 0.05em;
 }
 
@@ -195,8 +195,8 @@ const formatDate = (dateStr: string) => {
 }
 
 .phase-icon {
-  width: 14px;
-  height: 14px;
+  width: 17px;
+  height: 17px;
   stroke-width: 2.2;
 }
 
@@ -206,7 +206,7 @@ const formatDate = (dateStr: string) => {
 }
 
 .desc-text {
-  font-size: 11px;
+  font-size: 15px;
   font-weight: 600;
   color: var(--text-primary);
   line-height: 1.3;
@@ -227,7 +227,7 @@ const formatDate = (dateStr: string) => {
 }
 
 .meta-lbl {
-  font-size: 8px;
+  font-size: 12px;
   font-weight: 700;
   color: var(--text-secondary);
   text-transform: uppercase;
@@ -236,7 +236,7 @@ const formatDate = (dateStr: string) => {
 }
 
 .meta-val {
-  font-size: 10px;
+  font-size: 13px;
   font-weight: 700;
   color: var(--text-primary);
   line-height: 1.2;
@@ -254,9 +254,9 @@ const formatDate = (dateStr: string) => {
     display: grid;
     grid-template-columns: 32px minmax(0, 1fr);
     grid-template-areas:
-      'badge phase'
-      'badge description'
-      'badge metadata';
+      "badge phase"
+      "badge description"
+      "badge metadata";
     align-items: start;
     gap: 6px 10px;
     flex: 0 0 auto;
