@@ -1,69 +1,72 @@
 <script setup lang="ts">
-import { computed } from 'vue'
-import BaseCard from './BaseCard.vue'
-import type { InfraHealthMetric, UtilizationMetric } from '../types/dashboard'
+import { computed } from "vue";
+import BaseCard from "./BaseCard.vue";
+import type { InfraHealthMetric, UtilizationMetric } from "../types/dashboard";
 
 const props = defineProps<{
-  data: InfraHealthMetric[]
-  utilization?: UtilizationMetric[]
-}>()
+  data: InfraHealthMetric[];
+  utilization?: UtilizationMetric[];
+}>();
 
 // Filter metric Virtual Machines agar tidak ditampilkan sementara waktu
 // Dan hitung Storage Healthy dari rata-rata Storage Used (Semanggi + BSD + Pluit) / 3
 const filteredData = computed(() => {
   const list = (props.data || []).filter(
-    (metric) => metric.name.toLowerCase() !== 'virtual machines',
-  )
+    (metric) => metric.name.toLowerCase() !== "virtual machines",
+  );
 
   if (props.utilization && props.utilization.length > 0) {
     const semanggi =
-      props.utilization.find((u) => u.location.toLowerCase().includes('semanggi'))?.storageUsed ?? 0
+      props.utilization.find((u) => u.location.toLowerCase().includes("semanggi"))?.storageUsed ??
+      0;
     const bsd =
-      props.utilization.find((u) => u.location.toLowerCase().includes('bsd'))?.storageUsed ?? 0
+      props.utilization.find((u) => u.location.toLowerCase().includes("bsd"))?.storageUsed ?? 0;
     const pluit =
-      props.utilization.find((u) => u.location.toLowerCase().includes('pluit'))?.storageUsed ?? 0
+      props.utilization.find((u) => u.location.toLowerCase().includes("pluit"))?.storageUsed ?? 0;
 
-    const avgStorageUsed = (semanggi + bsd + pluit) / 3
-    const storageHealthy = Number((100 - avgStorageUsed).toFixed(2))
+    const avgStorageUsed = (semanggi + bsd + pluit) / 3;
+    const storageHealthy = Number((100 - avgStorageUsed).toFixed(2));
 
     return list.map((metric) => {
-      if (metric.name.toLowerCase().includes('storage')) {
+      if (metric.name.toLowerCase().includes("storage")) {
         return {
           ...metric,
-          name: 'Free Storage',
+          name: "Free Storage",
           value: storageHealthy,
-        }
+        };
       }
-      return metric
-    })
+      return metric;
+    });
   }
 
-  return list
-})
+  return list;
+});
 
 // Dynamic ApexCharts options for mini gauges
-const getChartOptions = (metricVal: number, metricName: string = '') => {
-  let fillColor = '#0F8B8D' // Teal primary for infra
+const getChartOptions = (metricVal: number, metricName: string = "") => {
+  let fillColor = "#0F8B8D"; // Teal primary for infra
 
-  const isStorage = metricName.toLowerCase().includes('storage')
+  const isStorage = metricName.toLowerCase().includes("storage");
   if (isStorage) {
     // Khusus Free Storage:
     // 0 - 59%  : green
     // 60 - 79% : yellow
     // 80 - 100%: red
-    if (metricVal >= 80) fillColor = '#FF1F2D' // Red
-    else if (metricVal >= 60) fillColor = '#F59E0B' // Yellow
-    else fillColor = '#22A447' // Green
+    if (metricVal >= 80)
+      fillColor = "#FF1F2D"; // Red
+    else if (metricVal >= 60)
+      fillColor = "#F59E0B"; // Yellow
+    else fillColor = "#22A447"; // Green
   } else {
     // Metrik lainnya (Network Devices, Servers, Backup)
-    if (metricVal === 100) fillColor = '#22A447'
-    else if (metricVal < 50) fillColor = '#FF1F2D'
-    else if (metricVal < 98) fillColor = '#F59E0B'
+    if (metricVal === 100) fillColor = "#22A447";
+    else if (metricVal < 50) fillColor = "#FF1F2D";
+    else if (metricVal < 98) fillColor = "#F59E0B";
   }
 
   return {
     chart: {
-      type: 'radialBar',
+      type: "radialBar",
       sparkline: {
         enabled: true,
       },
@@ -71,33 +74,33 @@ const getChartOptions = (metricVal: number, metricName: string = '') => {
     plotOptions: {
       radialBar: {
         hollow: {
-          size: '54%',
+          size: "54%",
         },
         track: {
-          background: 'rgba(15, 139, 141, 0.08)',
-          strokeWidth: '100%',
+          background: "rgba(15, 139, 141, 0.08)",
+          strokeWidth: "100%",
         },
         dataLabels: {
           name: { show: false },
           value: {
             offsetY: 4,
-            fontSize: '11px',
+            fontSize: "13px",
             fontWeight: 800,
-            color: '#14213D',
-            formatter: (val: number) => `${Number(val).toFixed(2)}%`,
+            color: "#14213D",
+            formatter: (val: number) => `${Number(val) === 100 ? 100 : Number(val).toFixed(2)}%`,
           },
         },
       },
     },
     fill: {
-      type: 'solid',
+      type: "solid",
       colors: [fillColor],
     },
     stroke: {
-      lineCap: 'round',
+      lineCap: "round",
     },
-  }
-}
+  };
+};
 // const getHealthStatus = (value: number) => {
 //   if (value < 90) return 'danger'
 //   if (value < 70) return 'warning'
@@ -121,8 +124,13 @@ const getChartOptions = (metricVal: number, metricName: string = '') => {
             <span class="metric-name">{{ metric.name }}</span>
 
             <div class="chart-wrapper">
-              <apexchart type="radialBar" height="70" width="70" :options="getChartOptions(metric.value, metric.name)"
-                :series="[metric.value]" />
+              <apexchart
+                type="radialBar"
+                height="90"
+                width="90"
+                :options="getChartOptions(metric.value, metric.name)"
+                :series="[metric.value]"
+              />
             </div>
 
             <span class="metric-name"> Healthy</span>
@@ -176,7 +184,7 @@ const getChartOptions = (metricVal: number, metricName: string = '') => {
 }
 
 .metric-name {
-  font-size: 11px;
+  font-size: 15px;
   font-weight: 700;
   text-transform: uppercase;
   color: var(--text-secondary);

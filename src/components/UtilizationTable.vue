@@ -1,50 +1,50 @@
 <script setup lang="ts">
-import DataTable from 'primevue/datatable'
-import Column from 'primevue/column'
-import BaseCard from './BaseCard.vue'
-import { Building2, Server } from 'lucide-vue-next'
-import type { UtilizationMetric } from '../types/dashboard'
+import DataTable from "primevue/datatable";
+import Column from "primevue/column";
+import BaseCard from "./BaseCard.vue";
+import { Building2, Server } from "lucide-vue-next";
+import type { UtilizationMetric } from "../types/dashboard";
 
 defineProps<{
-  data: UtilizationMetric[]
-}>()
+  data: UtilizationMetric[];
+}>();
 
 // Helper to determine progress bar and value color
 // 0 - 59%: green ('good')
 // 60 - 79%: yellow ('warning')
 // 80 - 100%: red ('critical')
 const getStorageColorClass = (val: number) => {
-  if (val >= 90) return 'critical'
-  if (val >= 70) return 'warning'
-  return 'good'
-}
+  if (val >= 90) return "critical";
+  if (val >= 70) return "warning";
+  return "good";
+};
 
 // Sparkline configuration
 const getSparkOptions = (color: string | string[]) => ({
   chart: {
-    type: 'line',
+    type: "line",
     sparkline: { enabled: true },
     animations: { enabled: false },
   },
   stroke: {
-    curve: 'smooth',
+    curve: "smooth",
     width: 1.5,
   },
   colors: Array.isArray(color) ? color : [color],
   tooltip: { enabled: false },
-})
+});
 
 const getLocationIcon = (location: string) => {
-  if (location.toLowerCase().includes('pluit')) return Server
-  return Building2
-}
+  if (location.toLowerCase().includes("pluit")) return Server;
+  return Building2;
+};
 
 const formatVal = (val: number | string | null | undefined): string => {
-  if (val == null || val === '') return '0.00'
-  const num = Number(val)
-  if (isNaN(num)) return '0.00'
-  return num.toFixed(2)
-}
+  if (val == null || val === "") return "0.00";
+  const num = Number(val);
+  if (isNaN(num)) return "0.00";
+  return num.toFixed(2);
+};
 </script>
 
 <template>
@@ -71,8 +71,13 @@ const formatVal = (val: number | string | null | undefined): string => {
                 <span class="peak">{{ formatVal(data.cpuPeak) }}%</span>
               </div>
               <div class="sparkline-wrapper">
-                <apexchart type="line" height="12" width="70" :options="getSparkOptions('#2563EB')"
-                  :series="[{ name: 'CPU', data: data.cpuSparkline }]" />
+                <apexchart
+                  type="line"
+                  height="12"
+                  width="70"
+                  :options="getSparkOptions('#2563EB')"
+                  :series="[{ name: 'CPU', data: data.cpuSparkline }]"
+                />
               </div>
             </div>
           </template>
@@ -88,8 +93,13 @@ const formatVal = (val: number | string | null | undefined): string => {
                 <span class="peak">{{ formatVal(data.memPeak) }}%</span>
               </div>
               <div class="sparkline-wrapper">
-                <apexchart type="line" height="12" width="70" :options="getSparkOptions('#6D3DB5')"
-                  :series="[{ name: 'Memory', data: data.memSparkline }]" />
+                <apexchart
+                  type="line"
+                  height="12"
+                  width="70"
+                  :options="getSparkOptions('#6D3DB5')"
+                  :series="[{ name: 'Memory', data: data.memSparkline }]"
+                />
               </div>
             </div>
           </template>
@@ -100,12 +110,16 @@ const formatVal = (val: number | string | null | undefined): string => {
           <template #body="{ data }">
             <div class="storage-cell">
               <div class="pct-row">
-                <span class="pct-val" :class="getStorageColorClass(data.storageUsed)">{{ formatVal(data.storageUsed)
-                }}%</span>
+                <span class="pct-val" :class="getStorageColorClass(data.storageUsed)"
+                  >{{ formatVal(data.storageUsed) }}%</span
+                >
               </div>
               <div class="bar-track">
-                <div class="bar-fill" :class="getStorageColorClass(data.storageUsed)"
-                  :style="{ width: `${data.storageUsed}%` }"></div>
+                <div
+                  class="bar-fill"
+                  :class="getStorageColorClass(data.storageUsed)"
+                  :style="{ width: `${data.storageUsed}%` }"
+                ></div>
               </div>
             </div>
           </template>
@@ -128,8 +142,13 @@ const formatVal = (val: number | string | null | undefined): string => {
                 <span class="avg">{{ formatVal(data.wanAvg) }}%</span>
               </div>
               <div class="sparkline-wrapper">
-                <apexchart type="line" height="12" width="70" :options="getSparkOptions('#0F8B8D')"
-                  :series="[{ name: 'WAN', data: data.wanSparkline }]" />
+                <apexchart
+                  type="line"
+                  height="12"
+                  width="70"
+                  :options="getSparkOptions('#0F8B8D')"
+                  :series="[{ name: 'WAN', data: data.wanSparkline }]"
+                />
               </div>
             </div>
           </template>
@@ -140,8 +159,12 @@ const formatVal = (val: number | string | null | undefined): string => {
           <template #body="{ data }">
             <div class="spark-cell">
               <div class="peak-directions">
-                <span>In <strong>{{ formatVal(data.wanInMax) }}%</strong></span>
-                <span>Out <strong>{{ formatVal(data.wanOutMax) }}%</strong></span>
+                <span
+                  >In <strong>{{ formatVal(data.wanInMax) }}%</strong></span
+                >
+                <span
+                  >Out <strong>{{ formatVal(data.wanOutMax) }}%</strong></span
+                >
               </div>
               <div class="sparkline-wrapper">
                 <apexchart
@@ -198,7 +221,7 @@ const formatVal = (val: number | string | null | undefined): string => {
 .location-txt {
   font-weight: 700;
   color: var(--color-navy);
-  font-size: 11.5px;
+  font-size: 15px;
 }
 
 .spark-cell {
@@ -215,19 +238,19 @@ const formatVal = (val: number | string | null | undefined): string => {
 }
 
 .metric-vals .avg {
-  font-size: 13px;
+  font-size: 15px;
   font-weight: 700;
   color: var(--text-primary);
 }
 
 .metric-vals .slash {
-  font-size: 13px;
+  font-size: 15px;
   color: var(--text-secondary);
   margin: 0 2px;
 }
 
 .metric-vals .peak {
-  font-size: 13px;
+  font-size: 15px;
   font-weight: 600;
   color: var(--text-secondary);
 }
@@ -323,7 +346,7 @@ const formatVal = (val: number | string | null | undefined): string => {
 }
 
 .status-txt {
-  font-size: 13px;
+  font-size: 15px;
   font-weight: 600;
   color: var(--text-primary);
 }
@@ -334,7 +357,7 @@ const formatVal = (val: number | string | null | undefined): string => {
 }
 
 .ytd-val {
-  font-size: 13px;
+  font-size: 15px;
   font-weight: 700;
   color: var(--text-primary);
 }
@@ -344,12 +367,12 @@ const formatVal = (val: number | string | null | undefined): string => {
   flex-direction: column;
   gap: 2px;
   color: var(--text-secondary);
-  font-size: 13px;
+  font-size: 15px;
 }
 
 .peak-directions strong {
   color: var(--text-primary);
-  font-size: 13px;
+  font-size: 15px;
 }
 
 /* Custom tightening of PrimeVue DataTable specifically for dashboard */
