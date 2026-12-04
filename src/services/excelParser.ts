@@ -219,6 +219,21 @@ function parseNum(val: unknown, fallback = 0): number {
   return fallback
 }
 
+function parsePercent(val: unknown, fallback = 0): number {
+  const hasPercentSign = typeof val === 'string' && val.includes('%')
+  const parsed =
+    typeof val === 'number'
+      ? val
+      : typeof val === 'string'
+        ? parseFloat(val.replace(/%/g, '').replace(/,/g, '.').trim())
+        : fallback
+  if (!Number.isFinite(parsed)) return fallback
+  if (!hasPercentSign && parsed > 0 && parsed <= 1) {
+    return Number((parsed * 100).toFixed(2))
+  }
+  return Number(parsed.toFixed(2))
+}
+
 function parseStr(val: unknown, fallback = ''): string {
   if (val === null || val === undefined) return fallback
   return String(val).trim()
@@ -246,10 +261,11 @@ export function parseWorksheetToDashboardData(
   // Default values
   let overallSla = 98.24
   let targetSla = 95.0
-  // let networkSla = 99.75
-  // appSla tidak lagi diambil dari excel karena sudah dinamis dari Webhook (/api/application-sla)
-  const appSla = 0
-  const secSla = 96.99
+  let hasOverallSla = false
+  let networkSla = 0
+  let serverSla = 0
+  let appSla = 0
+  let secSla = 0
 
   const highlights: KeyHighlight[] = []
 
@@ -266,10 +282,10 @@ export function parseWorksheetToDashboardData(
   let criticalVulnOpen = 0
   let patchCompliance = 95.0
 
-  const netHealthy = 0
-  const serverHealthy = 0 // Dinamis dari Grafana API (/api/server-sla)
-  // const vmHealthy = 98.0 // Dinonaktifkan sementara
+  let netHealthy = 0
+  let serverHealthy = 0
   let storageHealthy = 97.0
+  let hasStorageHealthy = false
   let backupHealthy = 95.0
 
   const utilization: UtilizationMetric[] = []
@@ -280,19 +296,23 @@ export function parseWorksheetToDashboardData(
     const row = rows[i] || []
     const firstCell = parseStr(row[0])
 
-    // 1. Overall SLA (Target, Security Services dari Excel; Overall SLA, Network, Server, Application dinamis dari API)
+    // 1. Overall SLA
     if (firstCell.includes('1. OVERALL SLA') || firstCell.includes('tbl_overall_sla')) {
       const headerRow = (rows[i + 1] || []).map((h) => parseStr(h).toLowerCase())
       const dataRow = rows[i + 2] || []
       const findCol = (kw: string) => headerRow.findIndex((h) => h.includes(kw))
-      const targetIdx = findCol('target')
+      const readPercent = (keyword: string, fallbackIndex: number, fallback: number) => {
+        const index = findCol(keyword)
+        return parsePercent(dataRow[index !== -1 ? index : fallbackIndex], fallback)
+      }
 
-      targetSla = parseNum(
-        targetIdx !== -1 ? dataRow[targetIdx] : dataRow[1] !== undefined ? dataRow[1] : dataRow[2],
-        targetSla,
-      )
-      // Overall SLA, Network SLA, Server SLA, Application SLA, dan Security Services SLA
-      // tidak lagi diambil dari Excel — seluruhnya dinamis dari API/webhook
+      overallSla = readPercent('overall', 1, overallSla)
+      hasOverallSla = findCol('overall') !== -1
+      targetSla = readPercent('target', 2, targetSla)
+      networkSla = readPercent('network', 3, networkSla)
+      serverSla = readPercent('server', 4, serverSla)
+      appSla = readPercent('application', 5, appSla)
+      secSla = readPercent('security', 6, secSla)
     }
 
     // 2. Key Highlights
@@ -336,7 +356,7 @@ export function parseWorksheetToDashboardData(
       patchCompliance = parseNum(secRow[3], patchCompliance)
     }
 
-    // 6. Infrastructure Health (Network Devices & Servers dari API, Storage Healthy dihitung dari rata-rata Storage Used)
+    // 6. Infrastructure Health
     if (
       firstCell.includes('6. INFRASTRUCTURE HEALTH') ||
       firstCell.includes('tbl_infrastructure_health')
@@ -344,22 +364,22 @@ export function parseWorksheetToDashboardData(
       const headerRow = (rows[i + 1] || []).map((h) => parseStr(h).toLowerCase())
       const ihRow = rows[i + 2] || []
       const findCol = (kw: string) => headerRow.findIndex((h) => h.includes(kw))
-      const backupIdx = findCol('back')
+      const readPercent = (keyword: string, fallbackIndex: number, fallback: number) => {
+        const index = findCol(keyword)
+        return parsePercent(ihRow[index !== -1 ? index : fallbackIndex], fallback)
+      }
 
-      // Hanya Backup Healthy yang diinput/dibaca dari Excel
-      backupHealthy = parseNum(
-        backupIdx !== -1
-          ? ihRow[backupIdx]
-          : ihRow[1] !== undefined
-            ? ihRow[1]
-            : ihRow[2] !== undefined
-              ? ihRow[2]
-              : ihRow[5],
-        backupHealthy,
-      )
+      netHealthy = readPercent('network', 1, netHealthy)
+      serverHealthy = readPercent('servers', 2, serverHealthy)
+      const storageIdx = findCol('storage')
+      if (storageIdx !== -1) {
+        storageHealthy = parsePercent(ihRow[storageIdx], storageHealthy)
+        hasStorageHealthy = true
+      }
+      backupHealthy = readPercent('back', 5, backupHealthy)
     }
 
-    // 7. Infrastructure Utilization (Opsional di Excel karena seluruh kolom CPU, RAM, Storage, WAN sudah dinamis dari API)
+    // 7. Infrastructure Utilization
     if (
       firstCell.includes('7. INFRASTRUCTURE UTILIZATION') ||
       firstCell.includes('tbl_infrastructure_utilization')
@@ -368,37 +388,47 @@ export function parseWorksheetToDashboardData(
       const findCol = (keywords: string[]) =>
         headerRow.findIndex((h) => keywords.every((kw) => h.includes(kw)))
 
-      const locIdx =
-        findCol(['loc']) !== -1
-          ? findCol(['loc'])
-          : findCol(['lokasi']) !== -1
-            ? findCol(['lokasi'])
-            : 0
+      const locationIdx = findCol(['loc']) !== -1 ? findCol(['loc']) : 0
 
       for (let j = i + 2; j < rows.length; j++) {
         const uRow = rows[j] || []
-        const loc = parseStr(uRow[locIdx])
+        const loc = parseStr(uRow[locationIdx])
         if (!loc || loc.includes('8.') || loc.startsWith('tbl_')) break
 
-        // Semua metrics (CPU, RAM, Storage Used, WAN) diisi dinamis oleh API
+        const readPercent = (keywords: string[], fallbackIndex: number) => {
+          const index = findCol(keywords)
+          return parsePercent(uRow[index !== -1 ? index : fallbackIndex])
+        }
+
+        const cpuAvg = readPercent(['cpu', 'avg'], 1)
+        const cpuPeak = readPercent(['cpu', 'peak'], 2)
+        const memAvg = readPercent(['memory', 'avg'], 3)
+        const memPeak = readPercent(['memory', 'peak'], 4)
+        const storageUsed = readPercent(['storage', 'used'], 5)
+        const wanYtd = readPercent(['wan', 'ytd'], 6)
+        const wanAvg = readPercent(['wan', 'avg'], 7)
+        const wanPeak = readPercent(['wan', 'peak'], 8)
+        const status =
+          wanAvg >= 85 ? 'Critical' : wanAvg >= 70 ? 'Warning' : 'Good'
+
         utilization.push({
           location: loc,
-          cpuAvg: 0,
-          cpuPeak: 0,
-          memAvg: 0,
-          memPeak: 0,
-          storageUsed: 0,
-          wanYtd: 0,
-          wanAvg: 0,
-          wanPeak: 0,
-          wanInMax: 0,
-          wanOutMax: 0,
-          wanInSparkline: [0, 0, 0, 0, 0],
-          wanOutSparkline: [0, 0, 0, 0, 0],
-          status: 'Good' as const,
-          cpuSparkline: [0, 0, 0, 0, 0],
-          memSparkline: [0, 0, 0, 0, 0],
-          wanSparkline: [0, 0, 0, 0, 0],
+          cpuAvg,
+          cpuPeak,
+          memAvg,
+          memPeak,
+          storageUsed,
+          wanYtd,
+          wanAvg,
+          wanPeak,
+          wanInMax: null,
+          wanOutMax: null,
+          wanInSparkline: [],
+          wanOutSparkline: [],
+          status,
+          cpuSparkline: [],
+          memSparkline: [],
+          wanSparkline: [],
         })
       }
     }
@@ -442,17 +472,17 @@ export function parseWorksheetToDashboardData(
   const services: ServiceKpi[] = [
     {
       name: 'Network',
-      sla: 0,
+      sla: networkSla,
       target: targetSla,
-      status: 'warning',
+      status: getKpiStatus(networkSla, targetSla),
       color: 'blue',
       sparklineData: [0, 0, 0, 0, 0],
     },
     {
       name: 'Server',
-      sla: 0,
+      sla: serverSla,
       target: targetSla,
-      status: 'warning',
+      status: getKpiStatus(serverSla, targetSla),
       color: 'purple',
       sparklineData: [0, 0, 0, 0, 0],
     },
@@ -486,12 +516,14 @@ export function parseWorksheetToDashboardData(
     },
   ]
 
-  // Overall SLA dihitung dari: (SLA network + SLA server + SLA application + SLA security service) / 4
+  // Use the workbook's overall value when available; otherwise derive it from service SLAs.
   const netVal = services.find((s) => s.name.toLowerCase() === 'network')?.sla ?? 0
   const srvVal = services.find((s) => s.name.toLowerCase() === 'server')?.sla ?? 0
   const appVal = services.find((s) => s.name.toLowerCase() === 'application')?.sla ?? 0
   const secVal = services.find((s) => s.name.toLowerCase().includes('security'))?.sla ?? 0
-  overallSla = Number(((netVal + srvVal + appVal + secVal) / 4).toFixed(2))
+  if (!hasOverallSla) {
+    overallSla = Number(((netVal + srvVal + appVal + secVal) / 4).toFixed(2))
+  }
 
   const defaultHighlights: KeyHighlight[] =
     highlights.length > 0
@@ -568,27 +600,27 @@ export function parseWorksheetToDashboardData(
         storageUsed: 0,
         wanAvg: 0,
         wanPeak: 0,
-        wanInMax: 0,
-        wanOutMax: 0,
-        wanInSparkline: [0, 0, 0, 0, 0],
-        wanOutSparkline: [0, 0, 0, 0, 0],
+        wanInMax: null,
+        wanOutMax: null,
+        wanInSparkline: [],
+        wanOutSparkline: [],
         wanYtd: 0,
         status: 'Good' as const,
-        cpuSparkline: [0, 0, 0, 0, 0],
-        memSparkline: [0, 0, 0, 0, 0],
-        wanSparkline: [0, 0, 0, 0, 0],
+        cpuSparkline: [],
+        memSparkline: [],
+        wanSparkline: [],
       })
     }
   }
 
-  // Storage Healthy dihitung dari 100% - rata-rata Storage Used (Semanggi + BSD + Pluit) / 3 jika ada nilai
+  // Derive free storage only if the workbook does not supply it.
   const semanggiUtil =
     finalUtilization.find((u) => u.location.toLowerCase().includes('semanggi'))?.storageUsed ?? 0
   const bsdUtil =
     finalUtilization.find((u) => u.location.toLowerCase().includes('bsd'))?.storageUsed ?? 0
   const pluitUtil =
     finalUtilization.find((u) => u.location.toLowerCase().includes('pluit'))?.storageUsed ?? 0
-  if (semanggiUtil > 0 || bsdUtil > 0 || pluitUtil > 0) {
+  if (!hasStorageHealthy && (semanggiUtil > 0 || bsdUtil > 0 || pluitUtil > 0)) {
     const avgUsed = (semanggiUtil + bsdUtil + pluitUtil) / 3
     storageHealthy = Number((100 - avgUsed).toFixed(2))
   }

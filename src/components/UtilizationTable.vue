@@ -70,9 +70,14 @@ const formatVal = (val: number | string | null | undefined): string => {
                 <span class="slash">/</span>
                 <span class="peak">{{ formatVal(data.cpuPeak) }}%</span>
               </div>
-              <div class="sparkline-wrapper">
-                <apexchart type="line" height="12" width="70" :options="getSparkOptions('#2563EB')"
-                  :series="[{ name: 'CPU', data: data.cpuSparkline }]" />
+              <div v-if="data.cpuSparkline.length > 0" class="sparkline-wrapper">
+                <apexchart
+                  type="line"
+                  height="12"
+                  width="70"
+                  :options="getSparkOptions('#2563EB')"
+                  :series="[{ name: 'CPU', data: data.cpuSparkline }]"
+                />
               </div>
             </div>
           </template>
@@ -87,9 +92,14 @@ const formatVal = (val: number | string | null | undefined): string => {
                 <span class="slash">/</span>
                 <span class="peak">{{ formatVal(data.memPeak) }}%</span>
               </div>
-              <div class="sparkline-wrapper">
-                <apexchart type="line" height="12" width="70" :options="getSparkOptions('#6D3DB5')"
-                  :series="[{ name: 'Memory', data: data.memSparkline }]" />
+              <div v-if="data.memSparkline.length > 0" class="sparkline-wrapper">
+                <apexchart
+                  type="line"
+                  height="12"
+                  width="70"
+                  :options="getSparkOptions('#6D3DB5')"
+                  :series="[{ name: 'Memory', data: data.memSparkline }]"
+                />
               </div>
             </div>
           </template>
@@ -127,9 +137,14 @@ const formatVal = (val: number | string | null | undefined): string => {
               <div class="metric-vals">
                 <span class="avg">{{ formatVal(data.wanAvg) }}%</span>
               </div>
-              <div class="sparkline-wrapper">
-                <apexchart type="line" height="12" width="70" :options="getSparkOptions('#0F8B8D')"
-                  :series="[{ name: 'WAN', data: data.wanSparkline }]" />
+              <div v-if="data.wanSparkline.length > 0" class="sparkline-wrapper">
+                <apexchart
+                  type="line"
+                  height="12"
+                  width="70"
+                  :options="getSparkOptions('#0F8B8D')"
+                  :series="[{ name: 'WAN', data: data.wanSparkline }]"
+                />
               </div>
             </div>
           </template>
@@ -140,10 +155,17 @@ const formatVal = (val: number | string | null | undefined): string => {
           <template #body="{ data }">
             <div class="spark-cell">
               <div class="peak-directions">
-                <span>In <strong>{{ formatVal(data.wanInMax) }}%</strong></span>
-                <span>Out <strong>{{ formatVal(data.wanOutMax) }}%</strong></span>
+                <span>
+                  In <strong>{{ data.wanInMax == null ? '—' : `${formatVal(data.wanInMax)}%` }}</strong>
+                </span>
+                <span>
+                  Out <strong>{{ data.wanOutMax == null ? '—' : `${formatVal(data.wanOutMax)}%` }}</strong>
+                </span>
               </div>
-              <div class="sparkline-wrapper">
+              <div
+                v-if="data.wanInSparkline.length > 0 || data.wanOutSparkline.length > 0"
+                class="sparkline-wrapper"
+              >
                 <apexchart
                   type="line"
                   height="12"
