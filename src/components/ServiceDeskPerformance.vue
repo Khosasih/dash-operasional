@@ -35,6 +35,8 @@ defineProps<{
 <style scoped>
 .perf-body {
   height: 100%;
+  min-width: 0;
+  container-type: inline-size;
   display: flex;
   flex-direction: column;
   justify-content: center;
@@ -42,16 +44,18 @@ defineProps<{
 
 .metrics-grid {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   background-color: var(--color-border);
   gap: 1px;
   border-radius: var(--radius-sm);
   overflow: hidden;
+  min-width: 0;
 }
 
 .perf-cell {
   background-color: #ffffff;
-  padding: 8px 10px;
+  min-width: 0;
+  padding: 8px clamp(6px, 2.5cqi, 10px);
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -61,7 +65,12 @@ defineProps<{
 }
 
 .cell-val {
-  font-size: 36px;
+  display: inline-flex;
+  align-items: baseline;
+  justify-content: center;
+  flex-wrap: wrap;
+  max-width: 100%;
+  font-size: clamp(24px, 9cqi, 36px);
   font-weight: 800;
   color: var(--color-navy);
   line-height: 1.1;
@@ -72,13 +81,13 @@ defineProps<{
 }
 
 .cell-unit {
-  font-size: 12px;
+  font-size: clamp(10px, 3cqi, 12px);
   font-weight: 700;
   color: var(--text-secondary);
 }
 
 .cell-lbl {
-  font-size: 12px;
+  font-size: clamp(10px, 3cqi, 12px);
   font-weight: 700;
   color: var(--text-primary);
   margin-top: 3px;
@@ -86,8 +95,9 @@ defineProps<{
 }
 
 .cell-target {
-  font-size: 12px;
+  font-size: clamp(10px, 3cqi, 12px);
   color: var(--text-secondary);
   margin-top: 1px;
+  overflow-wrap: anywhere;
 }
 </style>

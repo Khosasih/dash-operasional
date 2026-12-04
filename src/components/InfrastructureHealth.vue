@@ -150,50 +150,58 @@ const getChartOptions = (metricVal: number, metricName: string = "") => {
   display: flex;
   flex-direction: column;
   height: 100%;
+  min-width: 0;
+  container-type: inline-size;
   justify-content: center;
 }
 
 .gauges-container {
   width: 100%;
-  overflow: hidden;
+  min-width: 0;
+  overflow: visible;
 }
 
 .gauges-flex {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(0, 1fr));
-  gap: 2px;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 110px), 1fr));
+  gap: clamp(4px, 1.5cqi, 10px);
   align-items: center;
   justify-items: center;
   width: 100%;
 }
 
 .gauge-item {
+  min-width: 0;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 10px;
+  gap: clamp(4px, 1.5cqi, 10px);
   text-align: center;
 }
 
 .chart-wrapper {
-  width: 54px;
-  height: 54px;
+  width: 90px;
+  height: 90px;
+  flex-shrink: 0;
   display: flex;
   align-items: center;
   justify-content: center;
 }
 
 .metric-name {
-  font-size: 15px;
+  max-width: 100%;
+  min-height: 20px;
+  height: auto;
+  font-size: clamp(11px, 3cqi, 15px);
   font-weight: 700;
   text-transform: uppercase;
   color: var(--text-secondary);
   line-height: 1.1;
-  height: 20px;
   display: flex;
   align-items: center;
   justify-content: center;
   text-align: center;
+  overflow-wrap: anywhere;
 }
 
 .metric-status {
