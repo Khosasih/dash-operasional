@@ -41,6 +41,8 @@ defineProps<{
   display: flex;
   flex-direction: column;
   height: 100%;
+  min-width: 0;
+  container-type: inline-size;
   justify-content: space-around;
   padding: 4px 0;
 }
@@ -53,14 +55,14 @@ defineProps<{
 }
 
 .total-val {
-  font-size: 30px;
+  font-size: clamp(24px, 8cqi, 30px);
   font-weight: 800;
   color: var(--color-navy);
   line-height: 1;
 }
 
 .total-lbl {
-  font-size: 12px;
+  font-size: clamp(10px, 3.2cqi, 12px);
   font-weight: 600;
   color: var(--text-secondary);
   text-transform: uppercase;
@@ -79,10 +81,12 @@ defineProps<{
   display: flex;
   align-items: center;
   width: 100%;
+  min-width: 0;
 }
 
 .stat-col {
   flex: 1;
+  min-width: 0;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -90,7 +94,7 @@ defineProps<{
 }
 
 .stat-val {
-  font-size: 20px;
+  font-size: clamp(16px, 5.5cqi, 20px);
   font-weight: 800;
   line-height: 1;
 }
@@ -108,7 +112,7 @@ defineProps<{
 }
 
 .stat-lbl {
-  font-size: 12px;
+  font-size: clamp(10px, 3.2cqi, 12px);
   font-weight: 600;
   color: var(--text-secondary);
   margin-top: 2px;

@@ -103,7 +103,10 @@ const chartOptions = computed(() => ({
   flex-direction: column;
   align-items: center;
   justify-content: center;
+  width: 100%;
   height: 100%;
+  min-width: 0;
+  container-type: inline-size;
 }
 
 .chart-wrapper {
@@ -114,7 +117,11 @@ const chartOptions = computed(() => ({
   margin-top: -5px;
   display: flex;
   align-items: center;
-  gap: 6px;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: clamp(4px, 2cqi, 6px);
+  width: 100%;
+  max-width: 100%;
 }
 
 .target-row-default {
@@ -123,12 +130,19 @@ const chartOptions = computed(() => ({
   flex-direction: column;
   align-items: center;
   gap: var(--space-xs);
+  width: 100%;
+  max-width: 100%;
 }
 
 .target-lbl {
-  font-size: 10.5px;
+  min-width: 0;
+  max-width: 100%;
+  font-size: clamp(9px, 3cqi, 10.5px);
   font-weight: 700;
   color: var(--text-secondary);
+  line-height: 1.25;
+  text-align: center;
+  overflow-wrap: normal;
 }
 
 .check-box {
@@ -137,6 +151,7 @@ const chartOptions = computed(() => ({
   justify-content: center;
   width: 14px;
   height: 14px;
+  flex-shrink: 0;
   background-color: var(--color-good);
   border-radius: 50%;
   color: #ffffff;

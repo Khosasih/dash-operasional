@@ -116,8 +116,10 @@ const targetAchieved = computed(() => props.sla >= props.target)
   display: flex;
   flex-direction: column;
   height: 100%;
+  min-width: 0;
+  container-type: inline-size;
   justify-content: space-between;
-  gap: var(--space-md);
+  gap: clamp(8px, 4cqi, var(--space-md));
 }
 
 .kpi-header {
@@ -191,14 +193,16 @@ const targetAchieved = computed(() => props.sla >= props.target)
   display: flex;
   flex-direction: column;
   gap: 2px;
+  min-width: 0;
 }
 
 .service-name {
-  font-size: 13px;
+  font-size: clamp(11px, 4.5cqi, 13px);
   font-weight: 600;
   color: var(--text-secondary);
   text-transform: uppercase;
   letter-spacing: 0.03em;
+  overflow-wrap: anywhere;
 }
 
 .sla-row {
@@ -206,16 +210,17 @@ const targetAchieved = computed(() => props.sla >= props.target)
   flex-direction: column;
   align-items: flex-start;
   gap: 4px;
+  min-width: 0;
 }
 
 .sla-num {
-  font-size: 24px;
+  font-size: clamp(18px, 9cqi, 24px);
   font-weight: 700;
   color: var(--text-primary);
 }
 
 .cell-lbl {
-  font-size: 10px;
+  font-size: clamp(9px, 3.5cqi, 10px);
   font-weight: 500;
   color: var(--text-secondary);
   margin-left: 5px;
@@ -223,10 +228,12 @@ const targetAchieved = computed(() => props.sla >= props.target)
 }
 
 .target-badge {
-  font-size: 10px;
+  max-width: 100%;
+  font-size: clamp(8px, 3.5cqi, 10px);
   font-weight: 600;
   padding: 2px 6px;
   border-radius: 4px;
+  overflow-wrap: anywhere;
 }
 
 .target-badge.pass {

@@ -27,6 +27,8 @@ defineProps<{
 <style scoped>
 .highlights-container {
   height: 100%;
+  min-width: 0;
+  container-type: inline-size;
   overflow-y: auto;
   overflow-x: hidden;
   padding-right: 6px;
@@ -65,9 +67,10 @@ defineProps<{
 
 .highlight-row {
   display: flex;
-  align-items: center;
-  gap: var(--space-md);
-  padding: 8px 12px;
+  align-items: flex-start;
+  min-width: 0;
+  gap: clamp(8px, 3cqi, var(--space-md));
+  padding: clamp(6px, 2.5cqi, 8px) clamp(8px, 4cqi, 12px);
   background-color: var(--bg-page);
   border-radius: var(--radius-sm);
   border: 1px solid var(--color-border);
@@ -98,8 +101,10 @@ defineProps<{
 }
 
 .highlight-text {
-  font-size: 13.5px;
+  min-width: 0;
+  font-size: clamp(12px, 4.2cqi, 13.5px);
   font-weight: 600;
   color: var(--text-primary);
+  overflow-wrap: anywhere;
 }
 </style>

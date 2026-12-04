@@ -35,6 +35,8 @@ defineProps<{
 
 <style scoped>
 .base-card {
+  min-width: 0;
+  container-type: inline-size;
   background-color: var(--bg-card);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-md);
@@ -54,7 +56,8 @@ defineProps<{
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 8px 14px;
+  flex-wrap: wrap;
+  padding: clamp(6px, 2.5cqi, 8px) clamp(8px, 4cqi, 14px);
   border-bottom: 1px solid var(--color-border);
   gap: var(--space-md);
 }
@@ -62,21 +65,24 @@ defineProps<{
 .title-section {
   display: flex;
   flex-direction: column;
+  min-width: 0;
 }
 
 .card-title {
-  font-size: 17px;
+  font-size: clamp(14px, 5cqi, 17px);
   font-weight: 700;
   color: var(--color-navy);
   margin: 0;
   text-transform: uppercase;
   letter-spacing: 0.04em;
+  overflow-wrap: anywhere;
 }
 
 .card-subtitle {
-  font-size: 10px;
+  font-size: clamp(9px, 3cqi, 10px);
   color: var(--text-muted);
   margin: 1px 0 0 0;
+  overflow-wrap: anywhere;
 }
 
 .actions-section {
@@ -86,9 +92,10 @@ defineProps<{
 }
 
 .card-body {
-  padding: 12px 14px;
+  padding: clamp(8px, 4cqi, 12px) clamp(8px, 4cqi, 14px);
   flex-grow: 1;
   min-height: 0;
+  min-width: 0;
   display: flex;
   flex-direction: column;
   overflow: hidden;
