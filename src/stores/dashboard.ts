@@ -2,6 +2,7 @@ import { defineStore } from 'pinia'
 import { ref, computed } from 'vue'
 import { dashboardApi } from '../services/dashboardApi'
 import { parseExcelWorkbook } from '../services/excelParser'
+import { OVERALL_SLA_TARGET } from '../constants/dashboard'
 import type { DashboardData, PicaActionItem } from '../types/dashboard'
 
 export const useDashboardStore = defineStore('dashboard', () => {
@@ -250,22 +251,57 @@ export const useDashboardStore = defineStore('dashboard', () => {
           console.error('Gagal mengambil data Security Services SLA:', secErr)
         }
 
-        // 2.2 Hitung Overall SLA This Month:
-        // (SLA network + SLA server + SLA application + SLA security service) / 4
-        const netSla = data.services.find((s) => s.name.toLowerCase() === 'network')?.sla ?? 0
-        const serverSla = data.services.find((s) => s.name.toLowerCase() === 'server')?.sla ?? 0
-        const appSla = data.services.find((s) => s.name.toLowerCase() === 'application')?.sla ?? 0
-        const secSla =
-          data.services.find((s) => s.name.toLowerCase().includes('security'))?.sla ?? 0
+        // 2.17 Ambil Security Summary untuk bulan yang dipilih
+        try {
+          const monthInt = parseInt(monthNum, 10)
+          const response = await fetch(`/api/security-summary?month=${monthInt}&year=${year}`)
+          if (!response.ok) {
+            throw new Error(`HTTP ${response.status}`)
+          }
 
-        data.overallSla = Number(((netSla + serverSla + appSla + secSla) / 4).toFixed(2))
+          const apiData: {
+            criticalSecurityIncidents?: number | string | null
+            criticalVulnerabilitiesOpen?: number | string | null
+            patchCompliance?: number | string | null
+          } = await response.json()
+          const parseMetric = (value: number | string | null | undefined): number | null => {
+            if (value == null) return null
+            const parsed = Number(String(value).replace(/,/g, '.').replace(/%/g, '').trim())
+            return Number.isFinite(parsed) ? parsed : null
+          }
 
-        const overallHighlight = data.highlights?.find(
-          (h) => h.id === '1' || h.text.toLowerCase().includes('overall sla'),
-        )
-        if (overallHighlight) {
-          const target = data.services[0]?.target ?? 99.0
-          overallHighlight.text = `Overall SLA ${data.overallSla}% – ${data.overallSla >= target ? 'Above Target' : 'Below Target'}`
+          const criticalIncidents = parseMetric(apiData.criticalSecurityIncidents)
+          const criticalVulnerabilities = parseMetric(apiData.criticalVulnerabilitiesOpen)
+          const patchCompliance = parseMetric(apiData.patchCompliance)
+
+          if (criticalIncidents != null) {
+            data.security.criticalSecurityIncidents = criticalIncidents
+
+            const securityHighlight = data.highlights.find((highlight) =>
+              /security incidents?/i.test(highlight.text),
+            )
+            if (securityHighlight) {
+              securityHighlight.text = `${criticalIncidents} Security Incidents Solved`
+            } else {
+              let id = String(data.highlights.length + 1)
+              while (data.highlights.some((highlight) => highlight.id === id)) {
+                id = String(Number(id) + 1)
+              }
+              data.highlights.push({
+                id,
+                text: `${criticalIncidents} Security Incidents Solved`,
+              })
+            }
+          }
+
+          if (criticalVulnerabilities != null) {
+            data.security.criticalVulnerabilitiesOpen = criticalVulnerabilities
+          }
+          if (patchCompliance != null) {
+            data.security.patchCompliance = patchCompliance
+          }
+        } catch (securitySummaryErr) {
+          console.error('Gagal mengambil Security Summary:', securitySummaryErr)
         }
 
         // 2.5 Ambil CPU Utilization (Pluit, Semanggi, BSD)
@@ -584,6 +620,30 @@ export const useDashboardStore = defineStore('dashboard', () => {
         )
       } catch (err) {
         console.error('Gagal mengambil data dinamis:', err)
+      }
+
+      const netSla = data.services.find((service) => service.name.toLowerCase() === 'network')?.sla ?? 0
+      const serverSla = data.services.find((service) => service.name.toLowerCase() === 'server')?.sla ?? 0
+      const appSla =
+        data.services.find((service) => service.name.toLowerCase() === 'application')?.sla ?? 0
+      const securitySla =
+        data.services.find((service) => service.name.toLowerCase().includes('security'))?.sla ?? 0
+      data.overallSla = Number(((netSla + serverSla + appSla + securitySla) / 4).toFixed(2))
+
+      const overallHighlight = data.highlights.find((highlight) =>
+        /overall\s*sla/i.test(highlight.text),
+      )
+      const targetStatus =
+        data.overallSla >= OVERALL_SLA_TARGET ? 'Above Target' : 'Below Target'
+      const overallHighlightText = `Overall SLA ${data.overallSla.toFixed(2)}% - ${targetStatus}`
+      if (overallHighlight) {
+        overallHighlight.text = overallHighlightText
+      } else {
+        let id = String(data.highlights.length + 1)
+        while (data.highlights.some((highlight) => highlight.id === id)) {
+          id = String(Number(id) + 1)
+        }
+        data.highlights.unshift({ id, text: overallHighlightText })
       }
 
       dashboardData.value = data

@@ -1,11 +1,11 @@
 <script setup lang="ts">
-import { Check } from 'lucide-vue-next'
-import BaseCard from './BaseCard.vue'
-import type { KeyHighlight } from '../types/dashboard'
+import { Check } from "lucide-vue-next";
+import BaseCard from "./BaseCard.vue";
+import type { KeyHighlight } from "../types/dashboard";
 
 defineProps<{
-  items: KeyHighlight[]
-}>()
+  items: KeyHighlight[];
+}>();
 </script>
 
 <template>

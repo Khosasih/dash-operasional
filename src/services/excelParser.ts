@@ -495,15 +495,28 @@ export function parseWorksheetToDashboardData(
 
   const defaultHighlights: KeyHighlight[] =
     highlights.length > 0
-      ? highlights
+      ? [...highlights]
       : [
           {
             id: '1',
             text: `Overall SLA ${overallSla}% – ${overallSla >= targetSla ? 'Above Target' : 'Below Target'}`,
           },
           { id: '2', text: `${solvedTickets} Tickets Solved within SLA` },
-          { id: '3', text: `${criticalSecIncidents} Security Incidents Handled` },
         ]
+
+  const securityHighlightText = `${criticalSecIncidents} Security Incidents Solved`
+  const securityHighlight = defaultHighlights.find((highlight) =>
+    /security incidents?/i.test(highlight.text),
+  )
+  if (securityHighlight) {
+    securityHighlight.text = securityHighlightText
+  } else {
+    let id = String(defaultHighlights.length + 1)
+    while (defaultHighlights.some((highlight) => highlight.id === id)) {
+      id = String(Number(id) + 1)
+    }
+    defaultHighlights.push({ id, text: securityHighlightText })
+  }
 
   const incidents: IncidentSummary = {
     totalTickets,

@@ -2,6 +2,7 @@
 import { computed } from 'vue'
 import { Check, X } from 'lucide-vue-next'
 import BaseCard from './BaseCard.vue'
+import { OVERALL_SLA_TARGET } from '../constants/dashboard'
 
 const props = withDefaults(
   defineProps<{
@@ -14,7 +15,7 @@ const props = withDefaults(
 )
 
 const series = computed(() => [props.value])
-const target = computed(() => (props.noCard ? 99.5 : 98))
+const target = computed(() => (props.noCard ? OVERALL_SLA_TARGET : 98))
 const targetAchieved = computed(() => props.value >= target.value)
 
 const chartOptions = computed(() => ({

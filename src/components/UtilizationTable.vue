@@ -176,9 +176,11 @@ const formatVal = (val: number | string | null | undefined): string => {
 <style scoped>
 .table-wrapper {
   width: 100%;
+  min-width: 0;
   flex-grow: 1;
   display: flex;
   flex-direction: column;
+  overflow: hidden;
 }
 
 .location-cell {
@@ -213,19 +215,19 @@ const formatVal = (val: number | string | null | undefined): string => {
 }
 
 .metric-vals .avg {
-  font-size: 12.5px;
+  font-size: 13px;
   font-weight: 700;
   color: var(--text-primary);
 }
 
 .metric-vals .slash {
-  font-size: 10px;
+  font-size: 13px;
   color: var(--text-secondary);
   margin: 0 2px;
 }
 
 .metric-vals .peak {
-  font-size: 10px;
+  font-size: 13px;
   font-weight: 600;
   color: var(--text-secondary);
 }
@@ -253,7 +255,7 @@ const formatVal = (val: number | string | null | undefined): string => {
 }
 
 .pct-val {
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 700;
   color: var(--text-primary);
 }
@@ -332,7 +334,7 @@ const formatVal = (val: number | string | null | undefined): string => {
 }
 
 .ytd-val {
-  font-size: 12.5px;
+  font-size: 13px;
   font-weight: 700;
   color: var(--text-primary);
 }
@@ -342,12 +344,12 @@ const formatVal = (val: number | string | null | undefined): string => {
   flex-direction: column;
   gap: 2px;
   color: var(--text-secondary);
-  font-size: 10px;
+  font-size: 13px;
 }
 
 .peak-directions strong {
   color: var(--text-primary);
-  font-size: 12px;
+  font-size: 13px;
 }
 
 /* Custom tightening of PrimeVue DataTable specifically for dashboard */

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
+import { onMounted } from 'vue'
 import { useDashboardStore } from '../stores/dashboard'
 import DashboardLayout from '../layouts/DashboardLayout.vue'
 import BaseCard from '../components/BaseCard.vue'
@@ -14,40 +14,16 @@ import UtilizationTable from '../components/UtilizationTable.vue'
 import PicaActionPlan from '../components/PicaActionPlan.vue'
 
 const store = useDashboardStore()
-const dashboardViewport = ref<HTMLElement | null>(null)
-const dashboardScale = ref(1)
-
-const DESIGN_WIDTH = 1440
-const DESIGN_HEIGHT = 760
-
-function fitDashboard() {
-  if (!dashboardViewport.value) return
-
-  const { width, height } = dashboardViewport.value.getBoundingClientRect()
-
-  dashboardScale.value = Math.min(1, width / DESIGN_WIDTH, height / DESIGN_HEIGHT)
-}
 
 onMounted(async () => {
   await store.loadPeriods()
   await store.loadDashboardData()
-
-  await nextTick()
-  fitDashboard()
-
-  window.addEventListener('resize', fitDashboard)
-  window.addEventListener('orientationchange', fitDashboard)
-})
-
-onBeforeUnmount(() => {
-  window.removeEventListener('resize', fitDashboard)
-  window.removeEventListener('orientationchange', fitDashboard)
 })
 </script>
 
 <template>
   <DashboardLayout>
-    <div ref="dashboardViewport" class="dashboard-viewport">
+    <div class="dashboard-viewport">
       <!-- Initial Loading Screen (when data has never been loaded yet) -->
       <div v-if="store.loading && !store.isLoaded" class="loading-container">
         <div class="loading-card initial-card">
@@ -66,7 +42,6 @@ onBeforeUnmount(() => {
         v-else-if="store.isLoaded"
         class="dashboard-elements"
         :class="{ 'is-loading-data': store.loading }"
-        :style="{ '--dashboard-scale': String(dashboardScale) }"
       >
         <!-- Baris 1: Overall Highlight dan Key Highlights -->
         <section class="top-row">
@@ -150,6 +125,7 @@ onBeforeUnmount(() => {
 .dashboard-viewport {
   width: 100%;
   height: 100%;
+  min-height: 0;
   overflow: hidden;
   position: relative;
 }
@@ -161,6 +137,7 @@ onBeforeUnmount(() => {
   gap: 12px;
   width: 100%;
   height: 100%;
+  min-width: 0;
   box-sizing: border-box;
   overflow: hidden;
   transition: opacity 0.25s ease, filter 0.25s ease;
@@ -334,10 +311,106 @@ onBeforeUnmount(() => {
   overflow: hidden;
 }
 
-@media (max-width: 720px) {
+@media (max-width: 1100px), (max-height: 760px) {
+  .dashboard-viewport {
+    overflow-x: hidden;
+    overflow-y: auto;
+  }
+
+  .dashboard-elements {
+    height: auto;
+    min-height: 100%;
+    grid-template-rows: auto;
+    align-content: start;
+    overflow: visible;
+  }
+
+  .top-row,
+  .summaries-grid,
+  .bottom-row {
+    min-height: 0;
+  }
+
+  .top-row > *,
+  .summaries-grid > *,
+  .bottom-row > * {
+    height: auto;
+    overflow: visible;
+  }
+
+  .top-row > * {
+    min-height: 220px;
+  }
+
+  .summaries-grid > * {
+    min-height: 190px;
+  }
+
   .bottom-row {
     grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: repeat(2, minmax(0, 1fr));
+  }
+
+  .bottom-row > * {
+    min-height: 340px;
+  }
+}
+
+@media (max-width: 1100px) {
+  .top-row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .summaries-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-auto-rows: minmax(190px, auto);
+  }
+}
+
+@media (max-width: 640px) {
+  .dashboard-elements {
+    gap: 8px;
+  }
+
+  .top-row,
+  .summaries-grid,
+  .bottom-row {
+    gap: 8px;
+  }
+
+  .top-row > * {
+    min-height: 0;
+  }
+
+  .overview-inner-layout {
+    flex-direction: column;
+    height: auto;
+  }
+
+  .gauge-col {
+    width: 100%;
+    min-height: 145px;
+  }
+
+  .divider-line {
+    width: 100%;
+    height: 1px;
+  }
+
+  .kpis-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .summaries-grid {
+    grid-template-columns: minmax(0, 1fr);
+    grid-auto-rows: minmax(180px, auto);
+  }
+
+  .summaries-grid > *:last-child {
+    grid-column: auto;
+  }
+
+  .bottom-row > * {
+    min-height: 300px;
   }
 }
 

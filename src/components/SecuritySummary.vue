@@ -33,7 +33,7 @@ defineProps<{
         </div>
         <div class="divider-vertical"></div>
         <div class="stat-col">
-          <span class="stat-val good-text">{{ data.patchCompliance.toFixed(1) }}%</span>
+          <span class="stat-val good-text">{{ data.patchCompliance.toFixed(2) }}%</span>
           <span class="stat-lbl">Patch Compliance</span>
         </div>
       </div>

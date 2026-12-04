@@ -183,6 +183,85 @@ app.get(['/api/security-service-sla', '/api/security-services-sla'], async (req,
   }
 })
 
+// Endpoint Security Summary (Webhook: http://10.10.10.204:5678/webhook/sla_summary)
+app.get('/api/security-summary', async (req, res) => {
+  try {
+    let { month, year, period } = req.query
+
+    if (!month || !year) {
+      const periodValue = typeof period === 'string' ? period : dayjs().format('YYYY-MM')
+      const date = dayjs(`${periodValue}-01`)
+      if (!date.isValid()) {
+        return res.status(400).json({ error: 'Invalid period. Expected YYYY-MM.' })
+      }
+      year = date.format('YYYY')
+      month = String(date.month() + 1)
+    }
+
+    const monthNumber = Number.parseInt(String(month), 10)
+    const yearNumber = Number.parseInt(String(year), 10)
+    if (
+      !Number.isInteger(monthNumber) ||
+      monthNumber < 1 ||
+      monthNumber > 12 ||
+      !Number.isInteger(yearNumber) ||
+      yearNumber < 1900 ||
+      yearNumber > 9999
+    ) {
+      return res.status(400).json({ error: 'Invalid month or year.' })
+    }
+
+    const targetUrl = `http://10.10.10.204:5678/webhook/sla_summary?month=${monthNumber}&year=${yearNumber}`
+    console.log(`[SECURITY SUMMARY] Fetching from: ${targetUrl}`)
+
+    const response = await axios.get(targetUrl, { timeout: 10000 })
+    const responseData = Array.isArray(response.data) ? response.data[0] : response.data
+    const nestedData = responseData?.data
+    const summary = Array.isArray(nestedData)
+      ? nestedData[0]
+      : nestedData && typeof nestedData === 'object'
+        ? nestedData
+        : responseData
+
+    const parseMetric = (...keys) => {
+      const rawValue = keys.map((key) => summary?.[key]).find((value) => value != null)
+      if (rawValue == null || String(rawValue).trim() === '') return null
+
+      const value = Number(String(rawValue).replace(/%/g, '').replace(/,/g, '.').trim())
+      return Number.isFinite(value) ? value : null
+    }
+
+    const result = {
+      month: String(monthNumber),
+      year: String(yearNumber),
+      criticalSecurityIncidents: parseMetric(
+        'Cricital_Security_Incidents',
+        'Critical_Security_Incidents',
+        'criticalSecurityIncidents',
+      ),
+      criticalVulnerabilitiesOpen: parseMetric(
+        'Critical_Vuln_Open',
+        'Critical_Vulnerabilities_Open',
+        'criticalVulnerabilitiesOpen',
+      ),
+      patchCompliance: parseMetric('Patch_Compliance', 'patchCompliance'),
+    }
+
+    if (
+      result.criticalSecurityIncidents == null &&
+      result.criticalVulnerabilitiesOpen == null &&
+      result.patchCompliance == null
+    ) {
+      return res.status(502).json({ error: 'Security summary webhook returned no usable metrics.' })
+    }
+
+    res.json(result)
+  } catch (error) {
+    console.error('Error fetching Security Summary:', error.message)
+    res.status(500).json({ error: 'Failed to fetch Security Summary', details: error.message })
+  }
+})
+
 // Template Endpoint untuk Connect DB via SSH (Bisa disesuaikan nanti)
 app.get('/api/data', (req, res) => {
   const sshClient = new Client()
