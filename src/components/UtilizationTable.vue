@@ -2,7 +2,7 @@
 import DataTable from "primevue/datatable";
 import Column from "primevue/column";
 import BaseCard from "./BaseCard.vue";
-import { Building2, Server } from "lucide-vue-next";
+import { ArrowDown, ArrowUp, Building2, Server } from "lucide-vue-next";
 import type { UtilizationMetric } from "../types/dashboard";
 
 defineProps<{
@@ -44,6 +44,16 @@ const formatVal = (val: number | string | null | undefined): string => {
   const num = Number(val);
   if (isNaN(num)) return "0.00";
   return num.toFixed(2);
+};
+
+const formatIspVal = (val: number | null | undefined): string =>
+  val == null ? "—" : `${formatVal(val)}%`;
+
+const getWanValueColorClass = (val: number | null | undefined): string => {
+  if (val == null || !Number.isFinite(val)) return "";
+  if (val >= 85) return "critical";
+  if (val >= 70) return "warning";
+  return "good";
 };
 </script>
 
@@ -125,17 +135,98 @@ const formatVal = (val: number | string | null | undefined): string => {
           </template>
         </Column>
 
-        <!-- WAN YTD -->
-        <Column header="WAN YTD">
+        <!-- ISP -->
+        <Column header="WAN (AVG IN/OUT)" style="min-width: 150px">
           <template #body="{ data }">
-            <div class="ytd-cell">
-              <span class="ytd-val">{{ formatVal(data.wanYtd) }}%</span>
+            <div class="isp-cell">
+              <div class="isp-entry">
+                <div class="isp-heading">
+                  <span class="isp-name">Primary</span>
+                  <span class="isp-value-wrap">
+                    <span
+                      class="isp-value"
+                      :class="getWanValueColorClass(data.ispUtilization?.linknet.value)"
+                    >
+                      {{ formatIspVal(data.ispUtilization?.linknet.value) }}
+                    </span>
+                    <ArrowDown
+                      v-if="data.ispUtilization?.linknet.higherAverageDirection === 'in'"
+                      :size="14"
+                      :class="getWanValueColorClass(data.ispUtilization?.linknet.value)"
+                      class="isp-direction isp-direction-down"
+                      title="In Avg % is higher"
+                    />
+                    <ArrowUp
+                      v-else-if="data.ispUtilization?.linknet.higherAverageDirection === 'out'"
+                      :size="14"
+                      :class="getWanValueColorClass(data.ispUtilization?.linknet.value)"
+                      class="isp-direction isp-direction-up"
+                      title="Out Avg % is higher"
+                    />
+                  </span>
+                </div>
+                <div class="isp-sparkline">
+                  <apexchart
+                    type="line"
+                    height="12"
+                    width="70"
+                    :options="getSparkOptions('#2563EB')"
+                    :series="[
+                      {
+                        name: 'Linknet',
+                        data: data.ispUtilization?.linknet.sparkline || [],
+                      },
+                    ]"
+                  />
+                </div>
+              </div>
+              <div class="isp-entry">
+                <div class="isp-heading">
+                  <span class="isp-name">Secondary</span>
+                  <span class="isp-value-wrap">
+                    <span
+                      class="isp-value"
+                      :class="getWanValueColorClass(data.ispUtilization?.iforte.value)"
+                    >
+                      {{ formatIspVal(data.ispUtilization?.iforte.value) }}
+                    </span>
+                    <ArrowDown
+                      v-if="data.ispUtilization?.iforte.higherAverageDirection === 'in'"
+                      :size="14"
+                      :class="getWanValueColorClass(data.ispUtilization?.iforte.value)"
+                      class="isp-direction isp-direction-down"
+                      title="In Avg % is higher"
+                    />
+                    <ArrowUp
+                      v-else-if="data.ispUtilization?.iforte.higherAverageDirection === 'out'"
+                      :size="14"
+                      :class="getWanValueColorClass(data.ispUtilization?.iforte.value)"
+                      class="isp-direction isp-direction-up"
+                      title="Out Avg % is higher"
+                    />
+                  </span>
+                </div>
+                <div class="isp-sparkline">
+                  <apexchart
+                    type="line"
+                    height="12"
+                    width="70"
+                    :options="getSparkOptions('#0F8B8D')"
+                    :series="[
+                      {
+                        name: 'iForte',
+                        data: data.ispUtilization?.iforte.sparkline || [],
+                      },
+                    ]"
+                  />
+                </div>
+              </div>
             </div>
           </template>
         </Column>
 
         <!-- WAN Utilization (Avg) -->
-        <Column header="WAN Utilization (Avg)">
+        <!-- <Column header="WAN Utilization (Avg)">
           <template #body="{ data }">
             <div class="spark-cell">
               <div class="metric-vals">
@@ -152,45 +243,107 @@ const formatVal = (val: number | string | null | undefined): string => {
               </div>
             </div>
           </template>
-        </Column>
+        </Column> -->
 
-        <!-- Monthly WAN maximum by direction -->
-        <Column header="Peak In/Out">
+        <!-- Monthly ISP maximum by direction -->
+        <Column header="WAN (MAX IN/OUT)" style="min-width: 150px">
           <template #body="{ data }">
-            <div class="spark-cell">
-              <div class="peak-directions">
-                <span
-                  >In <strong>{{ formatVal(data.wanInMax) }}%</strong></span
-                >
-                <span
-                  >Out <strong>{{ formatVal(data.wanOutMax) }}%</strong></span
-                >
+            <div class="isp-cell">
+              <div class="isp-entry">
+                <div class="isp-heading">
+                  <span class="isp-name">Primary</span>
+                  <span class="isp-value-wrap">
+                    <span
+                      class="isp-value"
+                      :class="getWanValueColorClass(data.ispUtilization?.linknet.peakValue)"
+                    >
+                      {{ formatIspVal(data.ispUtilization?.linknet.peakValue) }}
+                    </span>
+                    <ArrowDown
+                      v-if="data.ispUtilization?.linknet.higherMaximumDirection === 'in'"
+                      :size="14"
+                      :class="getWanValueColorClass(data.ispUtilization?.linknet.peakValue)"
+                      class="isp-direction isp-direction-down"
+                      title="In Max % is higher"
+                    />
+                    <ArrowUp
+                      v-else-if="data.ispUtilization?.linknet.higherMaximumDirection === 'out'"
+                      :size="14"
+                      :class="getWanValueColorClass(data.ispUtilization?.linknet.peakValue)"
+                      class="isp-direction isp-direction-up"
+                      title="Out Max % is higher"
+                    />
+                  </span>
+                </div>
+                <div class="isp-sparkline">
+                  <apexchart
+                    type="line"
+                    height="12"
+                    width="70"
+                    :options="getSparkOptions('#2563EB')"
+                    :series="[
+                      {
+                        name: 'Linknet Peak',
+                        data: data.ispUtilization?.linknet.sparkline || [],
+                      },
+                    ]"
+                  />
+                </div>
               </div>
-              <div class="sparkline-wrapper">
-                <apexchart
-                  type="line"
-                  height="12"
-                  width="70"
-                  :options="getSparkOptions(['#2563EB', '#0F8B8D'])"
-                  :series="[
-                    { name: 'Peak In', data: data.wanInSparkline },
-                    { name: 'Peak Out', data: data.wanOutSparkline },
-                  ]"
-                />
+              <div class="isp-entry">
+                <div class="isp-heading">
+                  <span class="isp-name">Secondary</span>
+                  <span class="isp-value-wrap">
+                    <span
+                      class="isp-value"
+                      :class="getWanValueColorClass(data.ispUtilization?.iforte.peakValue)"
+                    >
+                      {{ formatIspVal(data.ispUtilization?.iforte.peakValue) }}
+                    </span>
+                    <ArrowDown
+                      v-if="data.ispUtilization?.iforte.higherMaximumDirection === 'in'"
+                      :size="14"
+                      :class="getWanValueColorClass(data.ispUtilization?.iforte.peakValue)"
+                      class="isp-direction isp-direction-down"
+                      title="In Max % is higher"
+                    />
+                    <ArrowUp
+                      v-else-if="data.ispUtilization?.iforte.higherMaximumDirection === 'out'"
+                      :size="14"
+                      :class="getWanValueColorClass(data.ispUtilization?.iforte.peakValue)"
+                      class="isp-direction isp-direction-up"
+                      title="Out Max % is higher"
+                    />
+                  </span>
+                </div>
+                <div class="isp-sparkline">
+                  <apexchart
+                    type="line"
+                    height="12"
+                    width="70"
+                    :options="getSparkOptions('#0F8B8D')"
+                    :series="[
+                      {
+                        name: 'iForte Peak',
+                        data: data.ispUtilization?.iforte.sparkline || [],
+                      },
+                    ]"
+                  />
+                </div>
               </div>
             </div>
           </template>
         </Column>
 
         <!-- Status -->
-        <Column header="Status" style="width: 100px">
+        <!-- <Column header="Status" style="width: 100px">
           <template #body="{ data }">
             <span class="status-cell">
               <span class="status-dot" :class="data.status.toLowerCase()"></span>
               <span class="status-txt">{{ data.status }}</span>
             </span>
           </template>
-        </Column>
+        </Column> -->
       </DataTable>
     </div>
   </BaseCard>
@@ -351,28 +504,79 @@ const formatVal = (val: number | string | null | undefined): string => {
   color: var(--text-primary);
 }
 
-.ytd-cell {
-  display: flex;
-  align-items: center;
-}
-
-.ytd-val {
-  font-size: 15px;
-  font-weight: 700;
-  color: var(--text-primary);
-}
-
-.peak-directions {
+.isp-cell {
   display: flex;
   flex-direction: column;
-  gap: 2px;
-  color: var(--text-secondary);
-  font-size: 15px;
+  gap: 5px;
 }
 
-.peak-directions strong {
+.isp-entry {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.isp-heading {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  min-width: 90px;
+  font-size: 13px;
+  line-height: 1.2;
+}
+
+.isp-name {
+  color: var(--text-secondary);
+}
+
+.isp-value {
+  font-size: 13px;
+  font-weight: 700;
   color: var(--text-primary);
-  font-size: 15px;
+  white-space: nowrap;
+}
+
+.isp-value.good {
+  color: var(--color-good);
+}
+
+.isp-value.warning {
+  color: var(--color-warning);
+}
+
+.isp-value.critical {
+  color: var(--color-critical);
+}
+
+.isp-value-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  white-space: nowrap;
+}
+
+.isp-direction {
+  flex: none;
+}
+
+.isp-direction.good {
+  color: var(--color-good);
+}
+
+.isp-direction.warning {
+  color: var(--color-warning);
+}
+
+.isp-direction.critical {
+  color: var(--color-critical);
+}
+
+.isp-sparkline {
+  width: 70px;
+  height: 12px;
+  display: flex;
+  align-items: center;
 }
 
 /* Custom tightening of PrimeVue DataTable specifically for dashboard */

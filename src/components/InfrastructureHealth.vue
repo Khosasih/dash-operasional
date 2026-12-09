@@ -31,7 +31,7 @@ const filteredData = computed(() => {
       if (metric.name.toLowerCase().includes("storage")) {
         return {
           ...metric,
-          name: "Free Storage",
+          name: "Used Storage",
           value: storageHealthy,
         };
       }
@@ -47,6 +47,7 @@ const getChartOptions = (metricVal: number, metricName: string = "") => {
   let fillColor = "#0F8B8D"; // Teal primary for infra
 
   const isStorage = metricName.toLowerCase().includes("storage");
+  const isServers = metricName.toLowerCase() === "servers";
   if (isStorage) {
     // Khusus Free Storage:
     // 0 - 59%  : green
@@ -59,7 +60,7 @@ const getChartOptions = (metricVal: number, metricName: string = "") => {
     else fillColor = "#22A447"; // Green
   } else {
     // Metrik lainnya (Network Devices, Servers, Backup)
-    if (metricVal === 100) fillColor = "#22A447";
+    if (metricVal === 100 || (isServers && metricVal >= 98)) fillColor = "#22A447";
     else if (metricVal < 50) fillColor = "#FF1F2D";
     else if (metricVal < 98) fillColor = "#F59E0B";
   }

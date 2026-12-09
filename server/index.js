@@ -525,6 +525,146 @@ LEFT JOIN (
     })
 })
 
+// Endpoint ISP utilization for the selected month
+app.get('/api/isp-utilization', async (req, res) => {
+  try {
+    const period = req.query.period || dayjs().format('YYYY-MM')
+    const location = req.query.location?.toLowerCase()
+    const isp = req.query.isp?.toLowerCase()
+    const startEpoch = dayjs(`${period}-01`).startOf('month').unix()
+    const endEpoch = dayjs(`${period}-01`).endOf('month').unix()
+    const sources = {
+      semanggi: {
+        linknet: {
+          rrdPath: '/opt/librenms/rrd/10.10.0.2/port-id1430.rrd',
+          capacityBps: 1200000000,
+        },
+        iforte: {
+          rrdPath: '/opt/librenms/rrd/10.10.0.2/port-id1418.rrd',
+          capacityBps: 500000000,
+        },
+      },
+      pluit: {
+        linknet: {
+          rrdPath: '/opt/librenms/rrd/10.5.0.1/port-id119081.rrd',
+          capacityBps: 1000000000,
+        },
+        iforte: {
+          rrdPath: '/opt/librenms/rrd/165.99.32.254/port-id92502.rrd',
+          capacityBps: 200000000,
+        },
+      },
+      bsd: {
+        linknet: {
+          rrdPath: '/opt/librenms/rrd/10.13.3.2/port-id10913.rrd',
+          capacityBps: 800000000,
+        },
+        iforte: {
+          rrdPath: '/opt/librenms/rrd/10.13.3.2/port-id10886.rrd',
+          capacityBps: 200000000,
+        },
+      },
+    }
+    const source = sources[location]?.[isp]
+    if (!source) {
+      return res.status(400).json({ error: 'Unknown location or ISP' })
+    }
+
+    const url = `http://10.10.10.90:9000/?rrd_path=${encodeURIComponent(source.rrdPath)}&epoch_start_time=${startEpoch}&epoch_end_time=${endEpoch}&cf=AVERAGE`
+    const response = await axios.get(url, { timeout: 20000 })
+    const rows = response.data?.data
+    if (!Array.isArray(rows) || rows.length === 0) {
+      return res.json({
+        period,
+        location,
+        isp,
+        inAvgPercent: null,
+        outAvgPercent: null,
+        inMaxPercent: null,
+        outMaxPercent: null,
+        value: null,
+        sparkline: [],
+      })
+    }
+
+    const readBps = (row, bpsKey, octetsKey) => {
+      const bps = row[bpsKey]
+      if (bps != null && Number.isFinite(Number(bps))) return Number(bps)
+
+      const octets = row[octetsKey]
+      return octets != null && Number.isFinite(Number(octets)) ? Number(octets) * 8 : null
+    }
+    const isLinknetBusinessHour = (time) => {
+      if (typeof time !== 'string') return false
+
+      const timestamp = Date.parse(`${time.replace(' ', 'T')}Z`)
+      if (!Number.isFinite(timestamp)) return false
+
+      const epoch = timestamp / 1000 + 25200
+      const hour = epoch % 86400
+      const day = (Math.floor(epoch / 86400) + 4) % 7
+      return day >= 1 && day <= 5 && hour >= 25200 && hour < 75600
+    }
+    // Missing counters contribute zero while remaining in the selected-period denominator.
+    const samples = rows
+      .filter((row) => isp !== 'linknet' || isLinknetBusinessHour(row.time))
+      .map((row) => ({
+        inBps: readBps(row, 'in_bps', 'inoctets') ?? 0,
+        outBps: readBps(row, 'out_bps', 'outoctets') ?? 0,
+      }))
+
+    if (samples.length === 0) {
+      return res.json({
+        period,
+        location,
+        isp,
+        inAvgPercent: null,
+        outAvgPercent: null,
+        inMaxPercent: null,
+        outMaxPercent: null,
+        value: null,
+        sparkline: [],
+      })
+    }
+
+    const avgInBps = samples.reduce((sum, row) => sum + row.inBps, 0) / samples.length
+    const avgOutBps = samples.reduce((sum, row) => sum + row.outBps, 0) / samples.length
+    const inAvgPercent = Number(((avgInBps / source.capacityBps) * 100).toFixed(2))
+    const outAvgPercent = Number(((avgOutBps / source.capacityBps) * 100).toFixed(2))
+    const maxInBps = Math.max(...samples.map((row) => row.inBps))
+    const maxOutBps = Math.max(...samples.map((row) => row.outBps))
+    const inMaxPercent = Number(((maxInBps / source.capacityBps) * 100).toFixed(2))
+    const outMaxPercent = Number(((maxOutBps / source.capacityBps) * 100).toFixed(2))
+    const averagePercentValues = [inAvgPercent, outAvgPercent].filter((value) => value != null)
+    const sparklineLength = Math.min(7, samples.length)
+    const sparkline = Array.from({ length: sparklineLength }, (_, index) => {
+      const sampleIndex =
+        sparklineLength === 1
+          ? 0
+          : Math.round((index * (samples.length - 1)) / (sparklineLength - 1))
+      const sample = samples[sampleIndex]
+      const higherBps =
+        sample.outBps == null ? sample.inBps : Math.max(sample.inBps, sample.outBps)
+      return Number(((higherBps / source.capacityBps) * 100).toFixed(2))
+    })
+
+    res.json({
+      period,
+      location,
+      isp,
+      inAvgPercent,
+      outAvgPercent,
+      inMaxPercent,
+      outMaxPercent,
+      value: Math.max(...averagePercentValues),
+      sparkline,
+    })
+  } catch (error) {
+    console.error('Error fetching ISP utilization:', error.message)
+    res.status(502).json({ error: 'Failed to fetch ISP utilization', details: error.message })
+  }
+})
+
 // Endpoint WAN Utilization
 app.get('/api/wan-utilization', async (req, res) => {
   try {

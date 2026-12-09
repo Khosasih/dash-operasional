@@ -3,7 +3,7 @@ import { ref, computed } from 'vue'
 import { dashboardApi } from '../services/dashboardApi'
 import { parseExcelWorkbook } from '../services/excelParser'
 import { OVERALL_SLA_TARGET } from '../constants/dashboard'
-import type { DashboardData, PicaActionItem } from '../types/dashboard'
+import type { DashboardData, PicaActionItem, UtilizationMetric } from '../types/dashboard'
 
 export const useDashboardStore = defineStore('dashboard', () => {
   // State
@@ -352,7 +352,6 @@ export const useDashboardStore = defineStore('dashboard', () => {
                   memAvg: 0,
                   memPeak: 0,
                   storageUsed: 0,
-                  wanYtd: 0,
                   wanAvg: 0,
                   wanPeak: 0,
                   wanInMax: 0,
@@ -495,7 +494,6 @@ export const useDashboardStore = defineStore('dashboard', () => {
                   memAvg: 0,
                   memPeak: 0,
                   storageUsed: storageVal,
-                  wanYtd: 0,
                   wanAvg: 0,
                   wanPeak: 0,
                   wanInMax: 0,
@@ -546,7 +544,7 @@ export const useDashboardStore = defineStore('dashboard', () => {
           return 'Good'
         }
 
-        // Ambil WAN Utilization dan YTD per lokasi tanpa mengganti daftar lokasi.
+        // Ambil WAN dan ISP Utilization untuk bulan terpilih.
         const wanLocations = ['semanggi', 'pluit', 'bsd'] as const
         await Promise.all(
           wanLocations.map(async (location) => {
@@ -554,6 +552,24 @@ export const useDashboardStore = defineStore('dashboard', () => {
               (item) => item.location.trim().toLowerCase() === location,
             )
             if (!utilization) return
+
+            const ispUtilization: NonNullable<UtilizationMetric['ispUtilization']> = {
+              linknet: {
+                value: null,
+                sparkline: [],
+                higherAverageDirection: null,
+                peakValue: null,
+                higherMaximumDirection: null,
+              },
+              iforte: {
+                value: null,
+                sparkline: [],
+                higherAverageDirection: null,
+                peakValue: null,
+                higherMaximumDirection: null,
+              },
+            }
+            utilization.ispUtilization = ispUtilization
 
             const requests = [
               {
@@ -593,29 +609,66 @@ export const useDashboardStore = defineStore('dashboard', () => {
                   ]
                 },
               },
-              {
-                url: `/api/wan-utilization?period=${periodQuery}&location=${location}&ytd=true`,
-                apply: (apiData: { peak?: number | string | null }) => {
-                  if (apiData.peak != null) {
-                    utilization.wanYtd = Number(apiData.peak)
-                  }
-                },
-              },
             ]
 
-            await Promise.all(
-              requests.map(async ({ url, apply }) => {
-                try {
-                  const response = await fetch(url)
-                  if (!response.ok) {
-                    throw new Error(`HTTP ${response.status}`)
-                  }
-                  apply(await response.json())
-                } catch (wanErr) {
-                  console.error(`Gagal mengambil data WAN ${location}:`, wanErr)
+            const wanRequests = requests.map(async ({ url, apply }) => {
+              try {
+                const response = await fetch(url)
+                if (!response.ok) {
+                  throw new Error(`HTTP ${response.status}`)
                 }
-              }),
-            )
+                apply(await response.json())
+              } catch (wanErr) {
+                console.error(`Gagal mengambil data WAN ${location}:`, wanErr)
+              }
+            })
+
+            const ispRequests = (['linknet', 'iforte'] as const).map(async (isp) => {
+              try {
+                const response = await fetch(
+                  `/api/isp-utilization?period=${periodQuery}&location=${location}&isp=${isp}`,
+                )
+                if (!response.ok) {
+                  throw new Error(`HTTP ${response.status}`)
+                }
+                const apiData: {
+                  value?: number | null
+                  sparkline?: number[]
+                  inAvgPercent?: number | null
+                  outAvgPercent?: number | null
+                  inMaxPercent?: number | null
+                  outMaxPercent?: number | null
+                } = await response.json()
+                if (apiData.value != null) {
+                  ispUtilization[isp].value = Number(apiData.value)
+                }
+                if (apiData.sparkline) {
+                  ispUtilization[isp].sparkline = apiData.sparkline
+                }
+                if (
+                  apiData.inAvgPercent != null &&
+                  apiData.outAvgPercent != null &&
+                  apiData.inAvgPercent !== apiData.outAvgPercent
+                ) {
+                  ispUtilization[isp].higherAverageDirection =
+                    apiData.inAvgPercent > apiData.outAvgPercent ? 'in' : 'out'
+                }
+                if (apiData.inMaxPercent != null && apiData.outMaxPercent != null) {
+                  if (apiData.inMaxPercent !== apiData.outMaxPercent) {
+                    ispUtilization[isp].higherMaximumDirection =
+                      apiData.inMaxPercent > apiData.outMaxPercent ? 'in' : 'out'
+                  }
+                  ispUtilization[isp].peakValue = Math.max(
+                    apiData.inMaxPercent,
+                    apiData.outMaxPercent,
+                  )
+                }
+              } catch (ispErr) {
+                console.error(`Gagal mengambil data ISP ${isp} ${location}:`, ispErr)
+              }
+            })
+
+            await Promise.all([...wanRequests, ...ispRequests])
           }),
         )
       } catch (err) {

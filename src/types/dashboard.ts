@@ -50,9 +50,24 @@ export interface UtilizationMetric {
   memAvg: number
   memPeak: number
   storageUsed: number
-  wanYtd: number
   wanAvg: number
   wanPeak: number
+  ispUtilization?: {
+    linknet: {
+      value: number | null
+      sparkline: number[]
+      higherAverageDirection: 'in' | 'out' | null
+      peakValue: number | null
+      higherMaximumDirection: 'in' | 'out' | null
+    }
+    iforte: {
+      value: number | null
+      sparkline: number[]
+      higherAverageDirection: 'in' | 'out' | null
+      peakValue: number | null
+      higherMaximumDirection: 'in' | 'out' | null
+    }
+  }
   wanInMax: number
   wanOutMax: number
   wanInSparkline: number[]
